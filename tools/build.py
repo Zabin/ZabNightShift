@@ -38,9 +38,9 @@ CONSOLES = [
     ('frequency', 'FREQUENCY PLAN', 'frequency'),
     ('fleet', 'FLEET PLOT', 'fleet'),
     ('relay', 'RELAY NET', 'relay'),
-    (None, 'HANGAR', 'hangar'),
-    (None, 'NIGHT PATIENCE', 'patience'),
-    (None, 'DOCKING', 'docking'),
+    ('hangar', 'HANGAR', 'hangar'),
+    ('patience', 'NIGHT PATIENCE', 'patience'),
+    ('docking', 'DOCKING', 'docking'),
 ]
 # the ops menu shows this many consoles a page
 PAGE = 6

@@ -472,6 +472,125 @@ def relay_net(p, res):
     res['linked_saved'] = bin(int.from_bytes(bytes(p.bytes('wScores2', 6, 192)), 'little')).count('1')
 
 
+def hangar(p, res):
+    import hangar as hg
+    import hangar_bot
+    p.open_console(9)
+    res['levels'] = []
+    people = [('quick', dict(think=2)), ('wanders and undoes', dict(think=8, wander=0.3)),
+              ('steady', dict(think=5))]
+    for pack, pk in enumerate(hg.load()):
+        while p['wHgPack'] != pack:
+            p.press('select', 2, 6)
+        if pack == 0:
+            p.tick(10)
+            p.screen(os.path.join(p.out, 'hangar-list.png'))
+        p.press('a')
+        p.tick(6)
+        p.settle()
+        for k in range(3):
+            assert p.wait(lambda: p['wHgMode'] == 1 and p['wHgDone'] == 0, 300), 'the level did not open'
+            p.settle()
+            p.tick(10)
+            who, kw = people[k]
+            if pack == 2 and k == 0:
+                p.screen(os.path.join(p.out, 'hangar.png'))
+            t0 = p.frames
+            got = hangar_bot.solve(p, rng=random.Random(pack * 10 + k), **kw)
+            n = p['wHgPuz'] - 10 * pack
+            lv = pk['levels'][n]
+            res['levels'].append({'pack': pk['name'], 'level': n + 1, 'player': who, 'cleared': got is not None,
+                                  'par': lv['par'], 'pushes': got[0] if got else None,
+                                  'moves': got[1] if got else None,
+                                  'minutes': round((p.frames - t0) / 3600, 1)})
+            p.tick(30)
+            if pack == 1 and k == 0:
+                p.screen(os.path.join(p.out, 'hangar-cleared.png'))
+            p.press('a' if k < 2 else 'b')
+            p.tick(6)
+            p.settle()
+        p.wait(lambda: p['wHgMode'] == 0, 300)
+        p.tick(10)
+    res['cleared_saved'] = sum(1 for i in range(30) if p.at('wScores2', 288 + i))
+
+
+def night_patience(p, res):
+    import patience_bot
+    p.open_console(10)
+    p.tick(10)
+    p.screen(os.path.join(p.out, 'patience-list.png'))
+    res['deals'] = []
+    people = [('quick', dict(think=1)), ('fidgety', dict(think=6, fidget=0.25)), ('steady', dict(think=3))]
+    # deals 1-6 one after another, then 6 random ones from the deal screen
+    p.press('a')
+    for k in range(12):
+        if k >= 6:
+            p.wait(lambda: p['wPtMode'] == 0, 300)
+            p.settle()
+            p.tick(10)
+            p.press('select', 2, 6)
+            p.press('a')
+        assert p.wait(lambda: p['wPtMode'] == 1 and p['wPtLive'] and not p['wPtDone'], 300), 'no deal'
+        p.settle()
+        p.tick(10)
+        deal = p.word('wPtDeal')
+        if k == 1:
+            p.screen(os.path.join(p.out, 'patience.png'))
+        who, kw = people[k % 3]
+        t0 = p.frames
+        got = patience_bot.solve(p, rng=random.Random(k), **kw)
+        res['deals'].append({'deal': deal, 'player': who, 'won': bool(got and got > 0),
+                             'rules_matched': got != -1, 'moves': got if got and got > 0 else None,
+                             'minutes': round((p.frames - t0) / 3600, 1)})
+        p.tick(30)
+        if k == 0:
+            p.screen(os.path.join(p.out, 'patience-won.png'))
+        p.press('a' if k < 5 else 'b')
+        p.tick(6)
+        p.settle()
+    p.wait(lambda: p['wPtMode'] == 0, 300)
+    p.tick(10)
+    save = [p.at('wScores2', 352 + i) for i in range(16)]
+    res['won_saved'] = save[0] | save[1] << 8
+    res['played_saved'] = save[2] | save[3] << 8
+    res['best_streak'] = save[7]
+
+
+def docking(p, res):
+    import docking as dk
+    import docking_bot
+    p.open_console(11)
+    p.tick(10)
+    res['flights'] = []
+    # three pilots: quick hands, a beat slower, and slow (reaction lag in frames)
+    for lag, who in ((0, 'quick (0 ms lag)'), (8, 'average (133 ms lag)'), (16, 'slow (267 ms lag)')):
+        for i in range(len(dk.APPROACHES)):
+            while p['wDkSel'] != i:
+                p.press('down' if p['wDkSel'] < i else 'up', 2, 4)
+            p.press('a')
+            p.tick(6)
+            p.settle()
+            p.tick(10)
+            if lag == 0 and i == 4:
+                p.screen(os.path.join(p.out, 'docking.png'))
+            t0 = p.frames
+            end, fuel = docking_bot.fly(p, lag=lag)
+            a = dk.APPROACHES[i]
+            res['flights'].append({'approach': f"{i + 1} {a['name']}", 'pilot': who, 'end': end or 'out of time',
+                                   'stars': dk.stars(a, fuel) if end == 'docked' else 0,
+                                   'seconds': round((p.frames - t0) / 60, 1)})
+            p.tick(30)
+            if lag == 0 and i == 0:
+                p.screen(os.path.join(p.out, 'docking-docked.png'))
+            p.press('b')
+            p.tick(6)
+            p.settle()
+            p.wait(lambda: p['wDkMode'] == 0, 300)
+            p.tick(10)
+    p.screen(os.path.join(p.out, 'docking-list.png'))
+    res['docked_saved'] = sum(1 for i in range(10) if p.at('wScores2', 368 + i))
+
+
 def masher(p, res):
     pol = ex.Policy(random.Random(42))
     pol.kind = 'masher'
@@ -489,7 +608,7 @@ def masher(p, res):
 
 SESSIONS = [('survey', survey), ('sweep', sweep), ('uplink', uplink), ('decrypt', decrypt),
             ('spectrum', spectrum), ('tracking', tracking), ('frequency', frequency),
-            ('fleet', fleet), ('relay', relay_net), ('masher', masher)]
+            ('fleet', fleet), ('relay', relay_net), ('hangar', hangar), ('patience', night_patience), ('docking', docking), ('masher', masher)]
 
 
 def run_all(out, only=()):

@@ -11,12 +11,15 @@ OUT = os.path.join(ROOT, 'docs', 'PLAYTEST.md')
 
 NAMES = {'survey': 'Sky Survey', 'sweep': 'Debris Sweep', 'uplink': 'Uplink', 'decrypt': 'Decrypt',
          'spectrum': 'Spectrum', 'tracking': 'Tracking Pass', 'frequency': 'Frequency Plan',
-         'fleet': 'Fleet Plot', 'relay': 'Relay Net', 'masher': 'Button masher (whole cartridge)'}
+         'fleet': 'Fleet Plot', 'relay': 'Relay Net', 'hangar': 'Hangar', 'patience': 'Night Patience', 'docking': 'Docking', 'masher': 'Button masher (whole cartridge)'}
 LISTS = ['puzzles', 'fields', 'networks', 'codes', 'games', 'shifts', 'plans', 'skies']
 PICTURES = {'survey': ['survey-solved.png'], 'sweep': ['sweep.png'], 'uplink': ['uplink.png'],
             'decrypt': ['decrypt.png'], 'spectrum': ['spectrum.png'], 'tracking': ['tracking.png'],
             'frequency': ['frequency.png', 'frequency-filed.png'], 'fleet': ['fleet.png', 'fleet-plotted.png'],
-            'relay': ['relay.png', 'relay-linked.png']}
+            'relay': ['relay.png', 'relay-linked.png'],
+            'hangar': ['hangar-list.png', 'hangar.png', 'hangar-cleared.png'],
+            'patience': ['patience-list.png', 'patience.png', 'patience-won.png'],
+            'docking': ['docking-list.png', 'docking.png', 'docking-docked.png']}
 
 RULES = [
     ('cpu-left-rom', 'the CPU only runs code in ROM or HRAM'),
@@ -30,6 +33,11 @@ RULES = [
     ('solved-but-wrong', 'a puzzle is only called solved when it matches its answer'),
     ('given-changed / mark-off-board / bad-cell', "given numbers and revealed cells can't be changed; marks stay on the board"),
     ('timer-went-back / ok-count', 'timers only count up; line counts agree with the board'),
+    ('loader-outside / loader-in-a-wall', "Hangar's loader stays on the floor, never inside a wall or a crate"),
+    ('beat-par', "no Hangar level is cleared in fewer pushes than its proven par"),
+    ('card-count / patience-rules-differ', "Night Patience always has all 52 cards, each once, and every move and every card sent up matches the rules"),
+    ('won-more-than-played', "no more deals won than played"),
+    ('speed-over-limit / flew-through-a-wall / docking-physics-differ', "Docking's capsule never beats the speed limit or passes through anything, and every flight ends exactly as the physics model says"),
     ('blank-screen', 'the screen is never one flat colour for 3 seconds outside a fade'),
     ('*-bot-stuck', "a bot that reads the screen can always finish an honest board (so the clues on screen are right)"),
 ]
@@ -71,6 +79,22 @@ def summary(name, s):
     if name == 'relay':
         p = s['networks']
         return f"{sum(x['linked'] for x in p)} of {len(p)} networks linked by 3 players across the 3 packs"
+    if name == 'hangar':
+        p = s['levels']
+        par = sum(1 for x in p if x['pushes'] == x['par'])
+        return (f"{sum(x['cleared'] for x in p)} of {len(p)} levels cleared by 3 players across the 3 packs, "
+                f"{par} at par")
+    if name == 'patience':
+        p = s['deals']
+        return (f"{sum(x['won'] for x in p)} of {len(p)} deals won by 3 players (6 numbered, 6 random); "
+                f"the table matched the rules after every move in {sum(x['rules_matched'] for x in p)}")
+    if name == 'docking':
+        out = []
+        for who in dict.fromkeys(x['pilot'] for x in s['flights']):
+            f = [x for x in s['flights'] if x['pilot'] == who]
+            out.append(f"{who}: {sum(x['end'] == 'docked' for x in f)}/{len(f)} docked, "
+                       f"{sum(x['stars'] for x in f)} stars")
+        return '; '.join(out)
     if name == 'masher':
         return f"{s['minutes']} minutes of random buttons; reached {', '.join(s['consoles_reached'])}"
     return ''

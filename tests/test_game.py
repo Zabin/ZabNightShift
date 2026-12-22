@@ -615,6 +615,235 @@ def relay_links_cycle_and_never_cross():
     g.stop()
 
 
+@test
+def hangar_every_level_reads_right_and_the_bot_clears_it():
+    import random
+    import hangar
+    import hangar_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(9)
+    checks = survey_bot.Checks(g)
+    level = 0
+    for pi, pk in enumerate(hangar.load()):
+        while g['wHgPack'] != pi:
+            g.press('select', 2, 6)
+        g.press('a')
+        g.tick(6)
+        g.settle()
+        for k, lv in enumerate(pk['levels']):
+            for _ in range(300):
+                if g['wHgMode'] == 1 and g['wHgDone'] == 0 and g.state == STATE['GAME']:
+                    break
+                g.tick()
+            g.settle()
+            g.tick(10)
+            floor, pads, crates, player = hangar_bot.read_screen(g)
+            assert floor == {tuple(c) for c in lv['floor']}, (pk['name'], k, 'floor')
+            assert pads == {tuple(c) for c in lv['pads']}, (pk['name'], k, 'pads')
+            assert crates == {tuple(c) for c in lv['crates']}, (pk['name'], k, 'crates')
+            assert player == tuple(lv['player']), (pk['name'], k, 'loader')
+            wander = 0.2 if k % 3 == 0 else 0
+            got = hangar_bot.solve(g, think=1, wander=wander, rng=random.Random(k))
+            assert got and (got[0] >= lv['par'] if wander else got[0] == lv['par']), (pk['name'], k, got, lv['par'])
+            assert g.at('wScores2', 288 + level) == got[0]
+            level += 1
+            g.tick(20)
+            g.press('a')
+            g.tick(6)
+            g.settle()
+        g.tick(30)
+    assert sum(1 for i in range(30) if g.at('wScores2', 288 + i)) == 30
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
+
+
+@test
+def hangar_undo_takes_back_walks_and_pushes():
+    import hangar_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(9)
+    g.press('a')
+    g.tick(6)
+    g.settle()
+    g.tick(10)
+    start = hangar_bot.read_screen(g)
+    floor, pads, crates, player = start
+    first = hangar_bot.plan(floor, pads, crates, player)[0]
+    c, way = first
+    for w in hangar_bot.path(floor, crates, player, (c[0] - way[0], c[1] - way[1])):
+        hangar_bot.step(g, w, 2)
+    hangar_bot.step(g, way, 2)
+    assert g.word('wHgPushes') == 1
+    moves = g.word('wHgMoves')
+    assert hangar_bot.read_screen(g)[2] != crates
+    for _ in range(moves):
+        g.press('b', 2, 2)
+        g.tick(2)
+    assert hangar_bot.read_screen(g) == start
+    assert g.word('wHgPushes') == 0 and g.word('wHgMoves') == 0
+    g.press('b', 2, 2)              # nothing left to undo: nothing changes
+    g.tick(2)
+    assert hangar_bot.read_screen(g) == start
+    # walking into a wall changes nothing
+    g.stop()
+
+
+@test
+def patience_deals_match_and_the_bot_wins_them():
+    import random
+    import patience
+    import patience_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(10)
+    checks = survey_bot.Checks(g)
+    assert g.word('wPtDeal') == 1
+    g.press('up', 2, 4)             # deal 2
+    g.press('down', 2, 4)           # back to 1
+    g.press('a')
+    for d in range(1, 9):
+        for _ in range(300):
+            if g['wPtMode'] == 1 and g['wPtLive'] and not g['wPtDone'] and g.state == STATE['GAME']:
+                break
+            g.tick()
+        g.settle()
+        g.tick(10)
+        assert g.word('wPtDeal') == d
+        cols, racks, stacks = patience_bot.read_screen(g)
+        st = patience.State(patience.deal(d))
+        st.auto()
+        assert (cols, racks, stacks) == patience_bot.visible(st), f'deal {d} on screen is not the deal'
+        got = patience_bot.solve(g, fidget=0.15 if d % 2 else 0, rng=random.Random(d))
+        assert got, f'deal {d}'
+        g.tick(20)
+        g.press('a')
+        g.tick(6)
+        g.settle()
+    save = [g.at('wScores2', 352 + i) for i in range(16)]
+    assert save[0] == 8 and save[2] == 8 and save[6] == 8 and save[7] == 8, save
+    assert save[10] == 0xFF, save
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
+
+
+@test
+def patience_undo_takes_back_a_move_and_what_went_up_after_it():
+    import patience
+    import patience_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(10)
+    g.press('a')
+    g.tick(6)
+    g.settle()
+    g.tick(10)
+    start = patience_bot.read_screen(g)
+    st = patience_bot.start_state(g)
+    line = patience.solve_from(st)
+    # play until a move sends cards up by themselves, then take it all back
+    for mv in line:
+        before = (patience_bot.read_screen(g), g.word('wPtHistN'))
+        found = sum(st.found)
+        patience_bot.play_move(g, st, mv)
+        st.move(*mv)
+        if sum(st.found) > found + (mv[1] == patience.FOUND):
+            break
+    assert patience_bot.read_screen(g) == patience_bot.visible(st)
+    g.press('select', 2, 2)
+    g.tick(4)
+    assert (patience_bot.read_screen(g), g.word('wPtHistN')) == before
+    # undo all the way back to the deal, and once more does nothing
+    for _ in range(200):
+        g.press('select', 2, 2)
+        g.tick(2)
+    assert patience_bot.read_screen(g) == start
+    assert g.word('wPtHistN') == 0
+    # picking up and dropping changes nothing
+    patience_bot.goto(g, 1, 3)
+    g.press('a', 2, 2)
+    g.tick(2)
+    assert g['wPtSel'] != 0xFF
+    g.press('b', 2, 2)
+    g.tick(2)
+    assert g['wPtSel'] == 0xFF and patience_bot.read_screen(g) == start
+    g.stop()
+
+
+@test
+def docking_every_approach_docks_and_matches_the_physics_model():
+    import docking
+    import docking_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(11)
+    checks = survey_bot.Checks(g)
+    for i, a in enumerate(docking.APPROACHES):
+        assert g['wDkSel'] == i
+        g.press('a')
+        g.tick(6)
+        g.settle()
+        g.tick(10)
+        # nothing moves before the first thrust
+        x, y = g.word('wDkX'), g.word('wDkY')
+        g.tick(30)
+        assert (g.word('wDkX'), g.word('wDkY')) == (x, y)
+        end, fuel = docking_bot.fly(g)
+        assert end == 'docked', (a['name'], end)
+        # the same thrusts in the model end the same way, with the same fuel
+        s = docking.Ship(a)
+        for k in g.dk_keys:
+            s.step(k)
+        assert (s.end, s.fuel) == (end, fuel), (a['name'], s.end, s.fuel, fuel)
+        assert g.at('wScores2', 368 + i) == docking.bar(a, fuel) + 1
+        g.tick(20)
+        g.press('a')
+        g.tick(6)
+        g.settle()
+    g.tick(20)
+    assert g['wDkMode'] == 0
+    assert g.at('wScores2', 378) == 10
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
+
+
+@test
+def docking_crashes_bounces_and_drifts():
+    import docking_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(11)
+    # approach 1: full thrust right into the station
+    g.press('a')
+    g.tick(6)
+    g.settle()
+    g.tick(10)
+    g.hold('right')
+    for _ in range(600):
+        if g['wDkEnd']:
+            break
+        g.tick()
+    g.let_go()
+    g.tick(5)
+    assert g['wDkEnd'] in (2, 3), g['wDkEnd']      # crashed, or bounced off the box
+    g.press('a')                    # again
+    g.tick(6)
+    g.settle()
+    g.tick(10)
+    g.hold('left')
+    for _ in range(600):
+        if g['wDkEnd']:
+            break
+        g.tick()
+    g.let_go()
+    g.tick(5)
+    assert g['wDkEnd'] == 4         # drifted away
+    assert g.at('wScores2', 380) == 2      # two lost flights counted
+    assert docking_bot.text(g, 0, 0, 12) == 'DRIFTED AWAY'
+    g.stop()
+
+
 if __name__ == '__main__':
     only = sys.argv[sys.argv.index('-k') + 1] if '-k' in sys.argv else ''
     bad = 0

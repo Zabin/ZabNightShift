@@ -409,8 +409,17 @@ BESTS_LO = {'sweep best': (2, 3, 2), 'uplink best': (10, 3, 2), 'decrypt fewest'
 BESTS_HI = {'tracking best': (26, 1, 1)}
 # the second floor's block (offsets into wScores2): bit fields that only gain
 # bits, and best values (lower is better, 0 = none)
+def _hangar_pars():
+    import hangar
+    return [lv['par'] for pk in hangar.load() for lv in pk['levels']]
+
+
+HANGAR_PARS = _hangar_pars()
 BITS2 = {'frequency solved': (0, 6), 'fleet found': (96, 6), 'relay linked': (192, 6)}
-BESTS2_LO = {'frequency best': (6, 40, 2), 'fleet best': (102, 36, 2), 'relay best': (198, 36, 2)}
+BESTS2_LO = {'frequency best': (6, 40, 2), 'fleet best': (102, 36, 2), 'relay best': (198, 36, 2),
+             'hangar best pushes': (288, 30, 1), 'patience best time': (356, 1, 2)}
+GAINS2 = {'docking best fuel': (368, 10)}     # bests that only go up
+COUNTS2 = {'patience won': 352, 'patience played': 354, 'docking docks': 378, 'docking lost flights': 380}
 
 
 def syms_of(mc):
@@ -498,6 +507,23 @@ def game_cell(mc, name):
             return ('list', rd(mc, 'wRnPack'))
         linked = sum(1 for i in range(64) if rd(mc, 'wRnCell', i) & 0x30)
         return ('board', rd(mc, 'wRnPuz') // 4, linked // 8, rd(mc, 'wRnDone'), rd(mc, 'wRnPause') > 0)
+    if name == 'docking':
+        if rd(mc, 'wDkMode') == 0:
+            return ('list', rd(mc, 'wDkSel') // 4)
+        return ('flight', rd(mc, 'wDkPuz') // 3, rd(mc, 'wDkX', 1) // 40, rd(mc, 'wDkY', 1) // 40,
+                min(rd(mc, 'wDkFuel', 1), 3), rd(mc, 'wDkEnd'), rd(mc, 'wDkPause') > 0)
+    if name == 'patience':
+        if rd(mc, 'wPtMode') == 0:
+            return ('list',)
+        up = sum(rd(mc, 'wPtFound', i) for i in range(4))
+        racks = sum(1 for i in range(4) if rd(mc, 'wPtCell', i) != 0xFF)
+        return ('table', up // 6, racks, rd(mc, 'wPtSel') != 0xFF, rd(mc, 'wPtDone'), rd(mc, 'wPtPause') > 0)
+    if name == 'hangar':
+        if rd(mc, 'wHgMode') == 0:
+            return ('list', rd(mc, 'wHgPack'))
+        loaded = sum(1 for i in range(80) if rd(mc, 'wHgCell', i) & 7 == 6)
+        return ('board', rd(mc, 'wHgPuz') // 3, loaded, min(rd(mc, 'wHgPushes') // 8, 6), rd(mc, 'wHgDone'),
+                rd(mc, 'wHgPause') > 0)
     return ('?',)
 
 
@@ -555,13 +581,15 @@ def coverage(cells):
 # where each console's game_cell keeps its end flag (survey: 1 revealing,
 # 2 solved screen; sweep: 1 won, 2 lost; uplink: linked; decrypt: 1 broken,
 # 2 out of tries; spectrum: the game is over)
-END = {'survey': 3, 'sweep': 4, 'uplink': 3, 'decrypt': 3, 'spectrum': 3, 'frequency': 3, 'fleet': 3, 'relay': 3}
+END = {'survey': 3, 'sweep': 4, 'uplink': 3, 'decrypt': 3, 'spectrum': 3, 'frequency': 3, 'fleet': 3, 'relay': 3, 'hangar': 4, 'patience': 4, 'docking': 5}
 
 
 class Checks:
     """Rules every frame must keep. frame() returns the first broken one or None."""
 
     SCREEN_EVERY = 30
+    DEBOUNCE = {'card-count', 'given-changed', 'bad-cell', 'bad-mark', 'mark-off-board', 'solved-but-wrong', 'lit-count',
+                'flag-count', 'bad-disc', 'decrypt-code', 'decrypt-row'}
 
     def __init__(self, mc):
         self.mc = mc
@@ -585,6 +613,7 @@ class Checks:
         self.scores = None
         self.timer = None
         self.okbad = 0
+        self.pending = {}
 
     def wants_screen(self, frame):
         return frame % self.SCREEN_EVERY == 0
@@ -626,6 +655,16 @@ class Checks:
                 return b
         if st == STATE['GAME']:
             b = self.game_rules(console(mc))
+            # a board's checks that read many bytes can see a console half way
+            # through redrawing or loading (the emulator's frame can end in
+            # the middle of its work): those count only when they hold for 3
+            # checks running
+            if b and b['rule'] in self.DEBOUNCE:
+                self.pending[b['rule']] = self.pending.get(b['rule'], 0) + 1
+                if self.pending[b['rule']] < 3:
+                    b = None
+            elif not b:
+                self.pending.clear()
             if b:
                 return b
         else:
@@ -678,9 +717,26 @@ class Checks:
             for what, (off, count, size) in BESTS2_LO.items():
                 for k in range(count):
                     o = off + k * size
-                    old, new = o2[o] | o2[o + 1] << 8, s2[o] | s2[o + 1] << 8
+                    if size == 1:
+                        old, new = o2[o], s2[o]
+                    else:
+                        old, new = o2[o] | o2[o + 1] << 8, s2[o] | s2[o + 1] << 8
                     if old and (new == 0 or new > old):
                         return self.broke('best-got-worse', (what, k, old, new), where=what)
+            for what, (off, count) in GAINS2.items():
+                for k in range(count):
+                    if s2[off + k] < o2[off + k]:
+                        return self.broke('best-got-worse', (what, k, o2[off + k], s2[off + k]), where=what)
+            for what, off in COUNTS2.items():
+                if s2[off] | s2[off + 1] << 8 < o2[off] | o2[off + 1] << 8:
+                    return self.broke('counter-went-down', what, where=what)
+            if s2[352] | s2[353] << 8 > s2[354] | s2[355] << 8:
+                return self.broke('won-more-than-played', (s2[352:356]), where='patience')
+            # nobody can clear a Hangar level in fewer pushes than its par,
+            # which the level maker proved is the fewest
+            for k, par in enumerate(HANGAR_PARS):
+                if s2[288 + k] and s2[288 + k] < par:
+                    return self.broke('beat-par', (k, s2[288 + k], par), where='hangar')
         self.solved, self.best, self.scores = solved, best, sc
         self.scores2 = scores2(mc)
         return None
@@ -773,6 +829,54 @@ class Checks:
                     v = rd(mc, 'wRnCell', i)
                     if not v & 0x80 and (v & 0x30 == 0x30 or (v & 0x30 and not 1 <= v & 3 <= 2)):
                         return self.broke('bad-cell', ('relay', i, v), where=con)
+        if con == 'docking' and rd(mc, 'wDkMode') and mc.frame % 4 == 0:
+            for v in ('wDkVX', 'wDkVY'):
+                sp = rd16(mc, v)
+                sp = sp - 65536 if sp & 0x8000 else sp
+                if abs(sp) > DEFS['DK_VMAX']:
+                    return self.broke('speed-over-limit', (v, sp), where=con)
+            if rd16(mc, 'wDkFuel') > 1200:
+                return self.broke('bad-cell', ('docking fuel', rd16(mc, 'wDkFuel')), where=con)
+            if rd(mc, 'wDkEnd') == 0 and rd(mc, 'wDkGo'):
+                import docking
+                a = docking.APPROACHES[rd(mc, 'wDkPuz')]
+                x, y = rd(mc, 'wDkX', 1), rd(mc, 'wDkY', 1)
+                for x0, y0, x1, y1 in docking.rects_px(a):
+                    if x < x1 and x + 8 > x0 and y < y1 and y + 8 > y0:
+                        return self.broke('flew-through-a-wall', (a['name'], x, y), where=con)
+        if con == 'patience' and rd(mc, 'wPtMode') and rd(mc, 'wPtLive'):
+            if rd(mc, 'wPtCX') > 7 or rd(mc, 'wPtCY') > 1:
+                return self.broke('cursor-outside', ('patience', rd(mc, 'wPtCX'), rd(mc, 'wPtCY')), where=con)
+            if mc.frame % 10 == 0:
+                cards = []
+                for c in range(8):
+                    n = rd(mc, 'wPtLen', c)
+                    if n > 24:
+                        return self.broke('bad-cell', ('patience column', c, n), where=con)
+                    cards += [rd(mc, 'wPtCol', c * 24 + i) for i in range(n)]
+                cards += [x for x in (rd(mc, 'wPtCell', i) for i in range(4)) if x != 0xFF]
+                for s_ in range(4):
+                    f = rd(mc, 'wPtFound', s_)
+                    if f > 13:
+                        return self.broke('bad-cell', ('patience stack', s_, f), where=con)
+                    cards += [r * 4 + s_ for r in range(f)]
+                if sorted(cards) != list(range(52)):
+                    return self.broke('card-count', ('patience', len(cards)), where=con)
+        if con == 'hangar' and rd(mc, 'wHgMode') and mc.frame % 10 == 0:
+            w, h = rd(mc, 'wHgLevel', 0), rd(mc, 'wHgLevel', 1)
+            px, py = rd(mc, 'wHgPX'), rd(mc, 'wHgPY')
+            if not (px < w and py < h) or w * h > 80:
+                return self.broke('loader-outside', (w, h, px, py), where=con)
+            under = rd(mc, 'wHgCell', py * w + px)
+            if under & 4 or under & 3 in (1, 3):
+                return self.broke('loader-in-a-wall', (px, py, under), where=con)
+            crates = sum(1 for i in range(w * h) if rd(mc, 'wHgCell', i) & 4)
+            if crates != rd(mc, 'wHgLevel', 3):
+                return self.broke('given-changed', ('hangar crates', crates), where=con)
+            for i in range(w * h):
+                v = rd(mc, 'wHgCell', i)
+                if v & 4 and v & 3 in (1, 3) or v & 0xF8:
+                    return self.broke('bad-cell', ('hangar', i, v), where=con)
         if con == 'tracking':
             if rd(mc, 'wTpPhase') > 4 or rd(mc, 'wTpPass') > 5:
                 return self.broke('tracking-phase', (rd(mc, 'wTpPhase'), rd(mc, 'wTpPass')), where=con)
@@ -950,6 +1054,48 @@ class Policy:
                     ex.on_broken(ex.checks.broke('relay-bot-stuck', f'network {g["wRnPuz"]}',
                                                  where=g['wRnPuz']), out_dir)
                     return True
+            elif con == 'docking':
+                if rd(mc, 'wDkMode') != 1 or rd(mc, 'wDkEnd') or rd(mc, 'wDkPause') or rd(mc, 'wDkGo'):
+                    return False
+                import docking
+                import docking_bot
+                lag = r.choice((0, 4, 8, 12))
+                end, fuel = docking_bot.fly(g, lag=lag, limit=min(3600, max(1, end - mc.frame - 5)))
+                if end:
+                    s_ = docking.Ship(docking.APPROACHES[g['wDkPuz']])
+                    for k in g.dk_keys:
+                        s_.step(k)
+                    if (s_.end, s_.fuel) != (end, fuel):
+                        ex.on_broken(ex.checks.broke('docking-physics-differ', (g['wDkPuz'], end, s_.end),
+                                                     where=g['wDkPuz']), out_dir)
+                        return True
+            elif con == 'patience':
+                if rd(mc, 'wPtMode') != 1 or not rd(mc, 'wPtLive') or rd(mc, 'wPtDone') or rd(mc, 'wPtPause'):
+                    return False
+                import patience_bot
+                if rd(mc, 'wPtSel') != 0xFF:
+                    g.press('b', 2, 2)
+                got = patience_bot.solve(g, think=r.choice((1, 3, 6)), fidget=r.choice((0, 0.2)), rng=r,
+                                         budget=15000)
+                if got == -1:
+                    ex.on_broken(ex.checks.broke('patience-rules-differ', f'deal {g.word("wPtDeal")}',
+                                                 where=g.word('wPtDeal')), out_dir)
+                    return True
+            elif con == 'hangar':
+                if rd(mc, 'wHgMode') != 1 or rd(mc, 'wHgDone') or rd(mc, 'wHgPause'):
+                    return False
+                import hangar_bot
+                got = hangar_bot.solve(g, think=r.choice((1, 3, 8)), wander=r.choice((0, 0.2)), rng=r)
+                if got is None and mc.frame < end - 5 and not g['wHgDone']:
+                    # the bot plans from where the crates are now, so a level
+                    # it can't clear has a crate stuck in a corner: undo all
+                    for _ in range(min(g.word('wHgHistN'), 400)):
+                        g.press('b', 2, 2)
+                    floor, pads, crates, player = hangar_bot.read_screen(g)
+                    if hangar_bot.plan(floor, pads, crates, player) is None:
+                        ex.on_broken(ex.checks.broke('hangar-undo-stuck', f'level {g["wHgPuz"]}',
+                                                     where=g['wHgPuz']), out_dir)
+                        return True
             elif con == 'tracking':
                 import tracking_bot
                 tracking_bot.play_shift(g, lag=r.choice((6, 12, 20, 30)), limit=end - mc.frame)
