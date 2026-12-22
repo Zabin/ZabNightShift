@@ -323,6 +323,39 @@ def uplink_networks_are_new_each_time_and_the_bot_links_them():
     assert not checks.broken, checks.broken[:3]
 
 
+@test
+def decrypt_marks_are_right_and_the_bot_breaks_codes():
+    import random
+    import decrypt_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(3)
+    checks = survey_bot.Checks(g)
+    for hard in (0, 1):
+        g['wDcHard'] = hard
+        g.press('a')
+        g.settle()
+        for k in range(4):
+            code = tuple(g.bytes('wDcCode', 4))
+            assert all(1 <= c <= 6 for c in code)
+            if not hard:
+                assert len(set(code)) == 4, code
+            end, tries = decrypt_bot.play(g, random.Random(k + 7 * hard))
+            assert end == 'won' and tries <= 7, (end, tries)
+            # every row's marks agree with the code
+            for r in range(tries):
+                guess = tuple(g.bytes('wDcGuess', 4, r * 4))
+                t = g.m[g.SYMS['wMapT'] + (3 + r) * 32 + 14] - g.SYMS['DC_T_PEG']
+                assert divmod(t, 5) == decrypt_bot.marks(code, guess), (code, guess, t)
+            g.press('a')
+            g.tick(3)
+        g.press('b')
+        g.settle()
+    assert g.word('wScores', 16) == 8
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
+
+
 if __name__ == '__main__':
     only = sys.argv[sys.argv.index('-k') + 1] if '-k' in sys.argv else ''
     bad = 0

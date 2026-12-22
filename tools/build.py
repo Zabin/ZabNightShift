@@ -32,7 +32,7 @@ CONSOLES = [
     ('survey', 'SKY SURVEY', 'survey'),
     ('sweep', 'DEBRIS SWEEP', 'sweep'),
     ('uplink', 'UPLINK', 'uplink'),
-    (None, 'DECRYPT', 'decrypt'),
+    ('decrypt', 'DECRYPT', 'decrypt'),
     (None, 'SPECTRUM', 'spectrum'),
     (None, 'TRACKING PASS', 'tracking'),
 ]
