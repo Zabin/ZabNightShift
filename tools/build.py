@@ -33,7 +33,7 @@ CONSOLES = [
     ('sweep', 'DEBRIS SWEEP', 'sweep'),
     ('uplink', 'UPLINK', 'uplink'),
     ('decrypt', 'DECRYPT', 'decrypt'),
-    (None, 'SPECTRUM', 'spectrum'),
+    ('spectrum', 'SPECTRUM', 'spectrum'),
     (None, 'TRACKING PASS', 'tracking'),
 ]
 

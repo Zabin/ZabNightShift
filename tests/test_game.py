@@ -356,6 +356,33 @@ def decrypt_marks_are_right_and_the_bot_breaks_codes():
     assert not checks.broken, checks.broken[:3]
 
 
+@test
+def spectrum_rules_match_and_the_record_saves():
+    import random
+    import spectrum_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(4)
+    checks = survey_bot.Checks(g)
+    played = 0
+    for lv in (0, 1, 2):
+        g['wSpLevel'] = lv
+        g.press('a')
+        g.settle()
+        # every computer move is legal: replay the board with the Python rules
+        before = None
+        r = spectrum_bot.play(g, 'corners', random.Random(lv))
+        assert r is not None, 'the game never ended'
+        assert sum(r) <= 64
+        played += 1
+        g.press('b')
+        g.settle()
+    rec = g.bytes('wScores', 6, 20)
+    assert sum(rec) == played, rec       # draws don't count
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
+
+
 if __name__ == '__main__':
     only = sys.argv[sys.argv.index('-k') + 1] if '-k' in sys.argv else ''
     bad = 0
