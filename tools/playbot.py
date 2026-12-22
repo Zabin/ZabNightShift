@@ -135,6 +135,8 @@ class Player(ex.BotView):
         self.tick(20)
 
     def screen(self, path):
+        self.mc.step(render=True)       # frames are drawn only now and then: draw this one
+        self.ex.after_frame(self.out)
         self.pb.screen.image.save(path)
 
     def secs(self, frames):
@@ -306,6 +308,68 @@ def tracking(p, res):
     res['shifts_saved'] = p.word('wScores', 27)
 
 
+def frequency(p, res):
+    import channels
+    import frequency_bot
+    p.open_console(6)
+    res['plans'] = []
+    people = [('quick', dict(think=2)), ('slow and careless', dict(think=10, careless=0.15)),
+              ('steady', dict(think=5))]
+    packs = channels.load()
+    for pack, (name, kind, puz) in enumerate(packs):
+        while p['wFqPack'] != pack:
+            p.press('select', 2, 6)
+        p.press('a')
+        p.tick(6)
+        p.settle()
+        for k in range(3):
+            assert p.wait(lambda: p['wFqMode'] == 1 and p['wFqDone'] == 0, 300), 'the plan did not open'
+            p.settle()
+            p.tick(10)
+            who, kw = people[k]
+            grid, even = frequency_bot.read_screen(p)
+            t0 = p.frames
+            if pack == 1 and k == 0:
+                got = None
+                # half the plan, then a picture of the board at work
+                sol, _ = channels.logic(grid, even, 2)
+                for v in (1, 2, 3):
+                    frequency_bot.set_pen(p, v)
+                    for r in range(6):
+                        for c in range(6):
+                            if sol[r][c] == v and not grid[r][c]:
+                                frequency_bot.goto(p, r, c)
+                                p.press('a', 2, 2)
+                empty = [(r, c) for r in range(6) for c in range(6) if not p.at('wFqCell', r * 6 + c)]
+                (r1, c1), (r2, c2) = empty[0], empty[-1]
+                frequency_bot.goto(p, r1, c1)
+                for v in (4, 5, 6):             # notes in one cell
+                    frequency_bot.set_pen(p, v)
+                    p.press('b', 2, 2)
+                row = [p.at('wFqCell', r2 * 6 + c) for c in range(6)]
+                clash = next(v for v in row if v)
+                frequency_bot.set_pen(p, clash)
+                frequency_bot.goto(p, r2, c2)
+                p.press('a', 2, 2)              # a clash, red
+                p.tick(20)
+                p.screen(os.path.join(p.out, 'frequency.png'))
+                p.press('a', 2, 2)              # and taken back
+            got = frequency_bot.solve(p, rng=random.Random(pack * 10 + k), **kw)
+            res['plans'].append({'pack': name, 'plan': k + 1, 'player': who, 'filed': got is not None,
+                                 'minutes': round((p.frames - t0) / 3600, 1),
+                                 'givens': sum(1 for r in grid for v in r if v)})
+            p.tick(30)
+            if pack == 2 and k == 0:
+                p.screen(os.path.join(p.out, 'frequency-filed.png'))
+            p.press('a' if k < 2 else 'b')
+            p.tick(6)
+            p.settle()
+        p.wait(lambda: p['wFqMode'] == 0, 300)
+        p.tick(10)
+    p.screen(os.path.join(p.out, 'frequency-list.png'))
+    res['filed_saved'] = bin(int.from_bytes(bytes(p.bytes('wScores2', 6)), 'little')).count('1')
+
+
 def masher(p, res):
     pol = ex.Policy(random.Random(42))
     pol.kind = 'masher'
@@ -322,7 +386,8 @@ def masher(p, res):
 
 
 SESSIONS = [('survey', survey), ('sweep', sweep), ('uplink', uplink), ('decrypt', decrypt),
-            ('spectrum', spectrum), ('tracking', tracking), ('masher', masher)]
+            ('spectrum', spectrum), ('tracking', tracking), ('frequency', frequency),
+            ('masher', masher)]
 
 
 def main():

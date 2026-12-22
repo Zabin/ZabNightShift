@@ -414,6 +414,80 @@ def tracking_rewards_quicker_hands():
     assert not checks.broken, checks.broken[:3]
 
 
+@test
+def frequency_every_plan_reads_right_and_the_bot_files_it():
+    import random
+    import channels
+    import frequency_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(6)
+    checks = survey_bot.Checks(g)
+    packs = channels.load()
+    for pi, (name, kind, puz) in enumerate(packs):
+        while g['wFqPack'] != pi:
+            g.press('select', 2, 6)
+        g.press('a')
+        g.tick(6)
+        g.settle()
+        for k, (grid, sol) in enumerate(puz):
+            for _ in range(300):
+                if g['wFqMode'] == 1 and g['wFqDone'] == 0 and g.state == STATE['GAME']:
+                    break
+                g.tick()
+            g.settle()
+            g.tick(10)
+            shown, even = frequency_bot.read_screen(g)
+            assert shown == grid, (name, k, 'the grid on screen is not the plan')
+            assert frequency_bot.solve(g, careless=0.1 if k % 4 == 0 else 0, rng=random.Random(k)), (name, k)
+            assert [g.at('wFqCell', i) for i in range(36)] == [v for r in sol for v in r]
+            g.tick(20)
+            g.press('a')
+            g.tick(6)
+            g.settle()
+        g.tick(30)
+    assert bin(int.from_bytes(bytes(g.bytes('wScores2', 6)), 'little')).count('1') == 40
+    assert all(g.word('wScores2', 6 + 2 * i) for i in range(40)), 'a best time is missing'
+    g.press('b')
+    g.wait_state('MENU')
+    g.stop()
+    g = Game(keep_save=True)
+    assert bin(int.from_bytes(bytes(g.bytes('wScores2', 6)), 'little')).count('1') == 40, 'the save was lost'
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
+
+
+@test
+def frequency_quit_keeps_the_grid_and_givens_never_change():
+    g = Game()
+    g.to_menu()
+    g.open_console(6)
+    g.press('a')
+    g.tick(6)
+    g.settle()
+    g.tick(10)
+    givens = [g.at('wFqCell', i) for i in range(36)]
+    # A on every cell with pen 1, then B (notes) everywhere: givens stay
+    for r in range(6):
+        for c in range(6):
+            g.press('a', 2, 2)
+            g.press('right', 2, 2)
+        g.press('down', 2, 2)
+    after = [g.at('wFqCell', i) for i in range(36)]
+    assert all(a == b for a, b in zip(after, givens) if b), 'a given changed'
+    g.press('start')
+    g.press('b')
+    g.tick(6)
+    g.settle()
+    assert g['wFqMode'] == 0
+    g.press('a')
+    g.tick(6)
+    g.settle()
+    g.tick(10)
+    assert [g.at('wFqCell', i) for i in range(36)] == after, 'the grid was not kept'
+    g.stop()
+
+
 if __name__ == '__main__':
     only = sys.argv[sys.argv.index('-k') + 1] if '-k' in sys.argv else ''
     bad = 0

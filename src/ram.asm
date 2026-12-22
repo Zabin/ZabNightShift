@@ -77,8 +77,11 @@ wResCells:: ds 144
 wOptSound:: ds 1
 wOptMusic:: ds 1
 wScores:: ds 32                 ; the other consoles' best results
+wSaveV1End::                    ; (a version 1 save ended here)
+wScores2:: ds 400               ; the second floor's results (see each game's _SCORE)
 wSaveEnd::
 DEF SAVE_LEN EQU wSaveEnd - wSave
+DEF SAVE_V1_LEN EQU wSaveV1End - wSave
 
 ; the screen's map, uploaded whole by GDMA when it changes (rows 0-17, 32 wide)
 SECTION "Shadow map", WRAM0[$C800]

@@ -19,11 +19,11 @@ Gambatte, Emulicious) or on a flash cart.
 | **Uplink** | Turn cable tiles until every terminal links back to the dish. A new network is generated each time. Three sizes. | A turn, B turn back, Start pause |
 | **Decrypt** | Break a 4-symbol code in 10 tries. Solid pegs: right symbol, right place. Hollow: right symbol, wrong place. Standard (no repeats) or Hard (repeats). | Left/right slot, up/down symbol, A send, B clear, Start pause |
 | **Spectrum** | Flipping-disc strategy on an 8x8 board against the station computer: Cadet, Officer, Commander. | D-pad, A place, B show your legal moves, Start pause |
+| **Frequency Plan** | Number logic: fill a 6x6 grid with channels 1 to 6, none twice in a row, column or 2x3 sector. 40 plans in three packs: Day Roster, Night Roster (needs pairs and pointing), Even Band (shaded cells hold even channels, very few givens). Every plan is proven to have one answer that logic alone reaches. | Select picks the pen channel (hold Select and Left/Right to go back), A sets it (again clears it), B notes it in an empty cell, Start pause; clashing channels turn red |
 | **Tracking Pass** | Keep the antenna on a satellite through five passes of a shift. The tracks come from orbit geometry. | D-pad slews, hold A to slew faster (it heats up), A between passes |
 
-Six more consoles are on the way (Frequency Plan, Fleet Plot, Relay Net,
-Hangar, Night Patience, Docking); the menu shows them as OFFLINE until they
-are built.
+Five more consoles are on the way (Fleet Plot, Relay Net, Hangar, Night
+Patience, Docking); the menu shows them as OFFLINE until they are built.
 
 On the ops menu: up/down picks a console, left/right turns between the two
 floors of six, A opens it, Select cycles
@@ -42,8 +42,10 @@ your best tracking shift.
 | Debris Sweep: a cleared sector | Uplink: a linked network |
 | ![Decrypt](docs/screens/decrypt.png) | ![Spectrum](docs/screens/spectrum.png) |
 | Decrypt: a code broken in 4 tries | Spectrum: against the Commander |
-| ![Tracking Pass](docs/screens/tracking.png) | |
-| Tracking Pass: the antenna locked on | |
+| ![Tracking Pass](docs/screens/tracking.png) | ![Frequency Plan list](docs/screens/frequency-list.png) |
+| Tracking Pass: the antenna locked on | Frequency Plan: the Even Band pack |
+| ![Frequency Plan](docs/screens/frequency.png) | ![Frequency Plan filed](docs/screens/frequency-filed.png) |
+| Frequency Plan: a Night Roster plan, notes and clashes | Frequency Plan: an Even Band plan filed |
 
 The pictures come from `python3 tools/screens.py`, which plays every console
 with its bot and saves what it sees.
@@ -53,7 +55,8 @@ with its bot and saves what it sees.
 Needs Python 3 and `pip install pyboy pillow` (pyboy for the tests only).
 
     python3 tools/build.py                  # NightShift.gbc and NightShift.sym.json
-    python3 tools/nonogram.py               # proves every puzzle has one answer
+    python3 tools/nonogram.py               # proves every picture has one answer
+    python3 tools/channels.py               # proves every Frequency Plan has one answer
     python3 tests/test_game.py              # 16 tests in a headless Game Boy Color
     python3 tools/playbot.py --out DIR      # bots play every console, results.json
     python3 tools/explore.py --minutes 30   # save-state explorer with per-frame checks

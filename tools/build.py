@@ -35,7 +35,7 @@ CONSOLES = [
     ('decrypt', 'DECRYPT', 'decrypt'),
     ('spectrum', 'SPECTRUM', 'spectrum'),
     ('tracking', 'TRACKING PASS', 'tracking'),
-    (None, 'FREQUENCY PLAN', 'frequency'),
+    ('frequency', 'FREQUENCY PLAN', 'frequency'),
     (None, 'FLEET PLOT', 'fleet'),
     (None, 'RELAY NET', 'relay'),
     (None, 'HANGAR', 'hangar'),

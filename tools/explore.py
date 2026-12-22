@@ -397,7 +397,8 @@ def _defs():
 
 
 DEFS = _defs()
-CONSOLES = ['survey', 'sweep', 'uplink', 'decrypt', 'spectrum', 'tracking']
+import build  # noqa: E402
+CONSOLES = [k for k, _, _ in build.CONSOLES if k and k.upper() + '_BANK' in DEFS]
 BANK_OF = {name: DEFS[name.upper() + '_BANK'] for name in CONSOLES}
 CONSOLE_OF = {b: n for n, b in BANK_OF.items()}
 # the save's score block (offsets into wScores): counters only go up; bests
@@ -406,6 +407,10 @@ COUNTERS = {'sweep clears': (0, 2), 'uplink networks': (8, 2), 'decrypt broken':
             'spectrum results': (20, 6), 'tracking shifts': (27, 2)}
 BESTS_LO = {'sweep best': (2, 3, 2), 'uplink best': (10, 3, 2), 'decrypt fewest': (18, 2, 1)}
 BESTS_HI = {'tracking best': (26, 1, 1)}
+# the second floor's block (offsets into wScores2): bit fields that only gain
+# bits, and best values (lower is better, 0 = none)
+BITS2 = {'frequency solved': (0, 6)}
+BESTS2_LO = {'frequency best': (6, 40, 2)}
 
 
 def syms_of(mc):
@@ -437,6 +442,11 @@ def solved_count(mc):
 def scores(mc):
     base = syms_of(mc)['wScores']
     return [mc.m[base + i] for i in range(32)]
+
+
+def scores2(mc):
+    base = syms_of(mc)['wScores2']
+    return [mc.m[base + i] for i in range(400)]
 
 
 def game_cell(mc, name):
@@ -473,6 +483,11 @@ def game_cell(mc, name):
         return ('board', rd(mc, 'wSpLevel'), discs // 12, rd(mc, 'wSpEnd'), rd(mc, 'wSpPause') > 0)
     if name == 'tracking':
         return ('shift', rd(mc, 'wTpPhase'), rd(mc, 'wTpPass'), rd(mc, 'wTpOver'))
+    if name == 'frequency':
+        if rd(mc, 'wFqMode') == 0:
+            return ('list', rd(mc, 'wFqPack'))
+        filled = sum(1 for i in range(36) if rd(mc, 'wFqCell', i))
+        return ('board', rd(mc, 'wFqPuz') // 4, filled // 9, rd(mc, 'wFqDone'), rd(mc, 'wFqPause') > 0)
     return ('?',)
 
 
@@ -530,7 +545,7 @@ def coverage(cells):
 # where each console's game_cell keeps its end flag (survey: 1 revealing,
 # 2 solved screen; sweep: 1 won, 2 lost; uplink: linked; decrypt: 1 broken,
 # 2 out of tries; spectrum: the game is over)
-END = {'survey': 3, 'sweep': 4, 'uplink': 3, 'decrypt': 3, 'spectrum': 3}
+END = {'survey': 3, 'sweep': 4, 'uplink': 3, 'decrypt': 3, 'spectrum': 3, 'frequency': 3}
 
 
 class Checks:
@@ -591,7 +606,7 @@ class Checks:
         self.last_frame_byte = fb
         if st == STATE['GAME'] and console(mc) is None:
             return self.broke('bad-game-bank', rd(mc, 'wGameBank'))
-        magic = bytes(rd(mc, 'wMagic', i) for i in range(4)) == b'NS1!'
+        magic = bytes(rd(mc, 'wMagic', i) for i in range(4)) == b'NS2!'
         if self.magic and not magic:
             return self.broke('save-magic-lost', bytes(rd(mc, 'wMagic', i) for i in range(4)))
         self.magic = self.magic or magic
@@ -645,7 +660,19 @@ class Checks:
             for what, (off, count, size) in BESTS_HI.items():
                 if sc[off] < self.scores[off]:
                     return self.broke('best-got-worse', (what, self.scores[off], sc[off]), where=what)
+            s2, o2 = scores2(mc), self.scores2
+            for what, (off, n) in BITS2.items():
+                for k in range(n):
+                    if o2[off + k] & ~s2[off + k]:
+                        return self.broke('solved-lost', (what, k), where=what)
+            for what, (off, count, size) in BESTS2_LO.items():
+                for k in range(count):
+                    o = off + k * size
+                    old, new = o2[o] | o2[o + 1] << 8, s2[o] | s2[o + 1] << 8
+                    if old and (new == 0 or new > old):
+                        return self.broke('best-got-worse', (what, k, old, new), where=what)
         self.solved, self.best, self.scores = solved, best, sc
+        self.scores2 = scores2(mc)
         return None
 
     def game_rules(self, con):
@@ -700,6 +727,18 @@ class Checks:
                 return self.broke('cursor-outside', ('spectrum', rd(mc, 'wSpCX'), rd(mc, 'wSpCY')), where=con)
             if any(rd(mc, 'wSpB', i) > 2 for i in range(64)):
                 return self.broke('bad-disc', con, where=con)
+        if con == 'frequency' and rd(mc, 'wFqMode'):
+            if not (rd(mc, 'wFqCX') < 6 and rd(mc, 'wFqCY') < 6 and 1 <= rd(mc, 'wFqPen') <= 6):
+                return self.broke('cursor-outside', ('frequency', rd(mc, 'wFqCX'), rd(mc, 'wFqCY'),
+                                                     rd(mc, 'wFqPen')), where=con)
+            if mc.frame % 10 == 0:
+                for i in range(36):
+                    v, sol = rd(mc, 'wFqCell', i), rd(mc, 'wFqSol', i)
+                    if v > 6 or (sol & 0x80 and v != sol & 7):
+                        return self.broke('given-changed', (i, v, sol), where=con)
+                if rd(mc, 'wFqDone'):
+                    if [rd(mc, 'wFqCell', i) for i in range(36)] != [rd(mc, 'wFqSol', i) & 7 for i in range(36)]:
+                        return self.broke('solved-but-wrong', rd(mc, 'wFqPuz'), where=con)
         if con == 'tracking':
             if rd(mc, 'wTpPhase') > 4 or rd(mc, 'wTpPass') > 5:
                 return self.broke('tracking-phase', (rd(mc, 'wTpPhase'), rd(mc, 'wTpPass')), where=con)
@@ -778,6 +817,11 @@ def survey_board_is_honest(g):
     return all(not (c == 1 and w == 0) and not (c == 2 and w == 1) for c, w in zip(cells, want))
 
 
+def frequency_board_is_honest(g):
+    """True when every channel on the board agrees with the answer."""
+    return all(g.at('wFqCell', i) in (0, g.at('wFqSol', i) & 7) for i in range(36))
+
+
 class Policy:
     """How the explorer plays a burst: most bursts on a console in play are
     that console's bot (a careful or a careless one, fast or slow); the rest
@@ -837,6 +881,19 @@ class Policy:
                 except AssertionError as e:
                     ex.on_broken(ex.checks.broke('spectrum-wrong-flips', e, where='spectrum'), out_dir)
                     return True
+            elif con == 'frequency':
+                if rd(mc, 'wFqMode') != 1 or rd(mc, 'wFqDone') or rd(mc, 'wFqPause'):
+                    return False
+                import frequency_bot
+                got = frequency_bot.solve(g, think=r.choice((1, 3, 8)), careless=r.choice((0, 0.1)), rng=r)
+                if got is None and mc.frame < end - 5 and not g['wFqDone'] \
+                        and frequency_bot.read_screen(g)[0] is not None:
+                    grid, even = frequency_bot.read_screen(g)
+                    import channels
+                    if channels.logic(grid, even, 2)[0] is None and frequency_board_is_honest(g):
+                        ex.on_broken(ex.checks.broke('frequency-bot-stuck', f'plan {g["wFqPuz"]}',
+                                                     where=g['wFqPuz']), out_dir)
+                        return True
             elif con == 'tracking':
                 import tracking_bot
                 tracking_bot.play_shift(g, lag=r.choice((6, 12, 20, 30)), limit=end - mc.frame)

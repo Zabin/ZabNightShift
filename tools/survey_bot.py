@@ -204,7 +204,7 @@ class Checks:
         self.last_fb = fb
         if g.frames % 15:
             return
-        if bytes(g.bytes('wMagic', 4)) != b'NS1!':
+        if bytes(g.bytes('wMagic', 4)) != b'NS2!':
             self.broke('save-magic', bytes(g.bytes('wMagic', 4)))
         solved = g.bytes('wSolved', 48)
         best = [g.word('wBest', 2 * i) for i in range(48)]
