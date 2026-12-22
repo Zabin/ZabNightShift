@@ -25,14 +25,14 @@ SIZE = 353
 MAXN = 6
 
 # tiles (VRAM bank 0)
-T = dict(BLANK=0, CELL=2, REV=50, CLUE=54, CUR=67, PREV=71, THUMB=96)
+T = dict(BLANK=0, PANEL=1, CELL=2, REV=50, CLUE=54, CUR=67, PREV=71, THUMB=96)
 
 PAPER = (29, 29, 27)
 GRID_PAL = [PAPER, (21, 22, 24), (9, 10, 14), (3, 4, 9)]
 GRID_HI = [(24, 27, 31), (18, 21, 27), (9, 10, 14), (3, 4, 9)]
-CLUE_PAL = [(9, 11, 19), (9, 11, 19), (9, 11, 19), (30, 30, 31)]
-CLUE_HI = [(6, 11, 25), (6, 11, 25), (6, 11, 25), (31, 28, 10)]
-CLUE_DONE = [(9, 11, 19), (9, 11, 19), (9, 11, 19), (15, 17, 24)]
+CLUE_PAL = [(9, 11, 19), (13, 15, 23), (9, 11, 19), (30, 30, 31)]
+CLUE_HI = [(6, 11, 25), (10, 15, 28), (6, 11, 25), (31, 28, 10)]
+CLUE_DONE = [(9, 11, 19), (13, 15, 23), (9, 11, 19), (15, 17, 24)]
 BOX = [(7, 9, 15), (7, 9, 15), (7, 9, 15), (24, 25, 29)]
 BOX_SEL = [(12, 15, 26), (12, 15, 26), (12, 15, 26), (31, 31, 31)]
 THUMB = [(24, 25, 28), (18, 19, 24), (10, 11, 17), (2, 3, 8)]
@@ -73,12 +73,16 @@ SMALL = {  # 4-wide digits for 10-12
     '1': ['0010', '0110', '0010', '0010', '0010', '0010', '0111'],
     '2': ['0110', '1001', '0001', '0010', '0100', '1000', '1111'],
 }
-ONE = ['010', '110', '010', '010', '010', '010', '111']
+ONE = ['01', '11', '01', '01', '01', '01', '01']
 
 
 def clue_tile(n):
-    px = [[0] * 8 for _ in range(8)]
-    if n < 10:
+    """A clue number on the panel, with a faint ruling on its left edge so
+    numbers in neighbouring tiles never run together."""
+    px = [[1] + [0] * 7 for _ in range(8)]
+    if n < 0:
+        pass
+    elif n < 10:
         g = art.glyph(str(n))
         for y in range(7):
             for x in range(5):
@@ -86,9 +90,9 @@ def clue_tile(n):
                     px[y][2 + x] = 3
     else:
         for y in range(7):
-            for x in range(3):
+            for x in range(2):
                 if ONE[y][x] == '1':
-                    px[y][0 + x] = 3
+                    px[y][1 + x] = 3
             for x in range(4):
                 if SMALL[str(n - 10)][y][x] == '1':
                     px[y][4 + x] = 3
@@ -171,7 +175,7 @@ def build(defs):
     defs['NUM_PACKS'] = len(puzzles.PACKS)
 
     # tiles
-    tiles = [[0] * 16] * 2
+    tiles = [[0] * 16, clue_tile(-1)]
     for state in range(3):
         for v in range(16):
             tiles.append(cell_tile(state, v))

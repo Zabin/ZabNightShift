@@ -830,7 +830,7 @@ SvDrawClues:
     push bc
     ld a, [wSvTmp]
     ld c, a
-    ld a, SV_T_BLANK
+    ld a, SV_T_PANEL
     ld e, 3
     call PutTile
     pop bc
@@ -912,7 +912,7 @@ SvDrawClues:
     push bc
     ld a, [wSvTmp]
     ld b, a
-    ld a, SV_T_BLANK
+    ld a, SV_T_PANEL
     ld e, 3
     call PutTile
     pop bc
