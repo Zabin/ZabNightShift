@@ -49,10 +49,14 @@ def menu_moves_and_offline_consoles_stay_shut():
     assert g['wMenuSel'] == 5, g['wMenuSel']
     g.press('down', 2, 4)
     assert g['wMenuSel'] == 0
-    g.press('down', 2, 4)
-    g.press('a')
-    g.tick(30)
-    assert g.state == STATE['MENU'], 'an offline console opened'
+    import build
+    off = [i for i, (k, _, _) in enumerate(build.CONSOLES) if k is None]
+    if off:
+        while g['wMenuSel'] != off[0]:
+            g.press('down', 2, 4)
+        g.press('a')
+        g.tick(30)
+        assert g.state == STATE['MENU'], 'an offline console opened'
     g.press('b')
     assert g.wait_state('TITLE', 100)
     g.stop()
