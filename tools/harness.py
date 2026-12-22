@@ -120,4 +120,4 @@ class Game:
 
     def stop(self):
         self.let_go()
-        self.pb.stop(save=False)
+        self.pb.stop()

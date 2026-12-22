@@ -1,0 +1,247 @@
+"""
+test_game.py - headless PyBoy checks for Night Shift.
+
+    python3 tools/build.py && python3 tests/test_game.py [-k name]
+"""
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'tools'))
+
+from harness import Game, STATE   # noqa: E402
+import nonogram                   # noqa: E402
+import puzzles                    # noqa: E402
+import survey_bot                 # noqa: E402
+
+TESTS = []
+
+
+def test(f):
+    TESTS.append(f)
+    return f
+
+
+@test
+def boots_to_title_in_double_speed():
+    g = Game()
+    assert g.wait_state('TITLE', 100), g.state
+    assert g.m[0xFF4D] & 0x80, 'not in double speed'
+    g.stop()
+
+
+@test
+def original_game_boy_gets_a_message():
+    g = Game(cgb=False)
+    g.tick(30)
+    assert g.state == STATE['DMG']
+    g.stop()
+
+
+@test
+def menu_moves_and_offline_consoles_stay_shut():
+    g = Game()
+    assert g.to_menu()
+    g.settle()
+    assert g['wMenuSel'] == 0
+    g.press('up', 2, 4)
+    assert g['wMenuSel'] == 5, g['wMenuSel']
+    g.press('down', 2, 4)
+    assert g['wMenuSel'] == 0
+    g.press('down', 2, 4)
+    g.press('a')
+    g.tick(30)
+    assert g.state == STATE['MENU'], 'an offline console opened'
+    g.press('b')
+    assert g.wait_state('TITLE', 100)
+    g.stop()
+
+
+@test
+def sound_option_cycles_and_saves():
+    g = Game()
+    g.to_menu()
+    g.settle()
+    seen = []
+    for _ in range(3):
+        g.press('select')
+        seen.append((g['wOptSound'], g['wOptMusic']))
+    assert seen == [(1, 0), (0, 0), (1, 1)], seen
+    g.stop()
+
+
+def open_survey(keep=False, name='game'):
+    g = Game(keep_save=keep, name=name)
+    g.to_menu()
+    g.open_console(0)
+    return g
+
+
+@test
+def list_shows_every_pack():
+    g = open_survey()
+    assert g['wSvMode'] == 0
+    counts = []
+    for _ in range(3):
+        counts.append(g['wSvCount'])
+        g.press('select')
+        g.settle()
+    assert counts == [len(pk) for _, pk in puzzles.PACKS], counts
+    # moving wraps inside the pack
+    g.press('left', 2, 4)
+    assert g['wSvSel'] == g['wSvCount'] - 1
+    g.press('b')
+    assert g.wait_state('MENU', 200)
+    g.stop()
+
+
+@test
+def clues_on_screen_match_every_puzzle():
+    g = open_survey()
+    for pk in range(len(puzzles.PACKS)):
+        for k in range(g['wSvCount']):
+            g['wSvSel'] = k
+            g.press('a')
+            g.settle()
+            p = puzzles.PUZZLES[g['wSvPuz']]
+            rows, cols = survey_bot.read_clues(g)
+            want_r, want_c = nonogram.clues(p.solution)
+            assert rows == [[c for c in r if c] for r in want_r], (p.name, rows)
+            assert cols == [[c for c in c_ if c] for c_ in want_c], (p.name, cols)
+            g.press('start')
+            g['wSvPSel'] = 3
+            g.press('a')
+            g.settle()
+        g.press('select')
+        g.settle()
+    g.stop()
+
+
+@test
+def logic_bot_solves_from_the_clues_and_best_time_saves():
+    g = open_survey()
+    g.press('a')
+    g.settle()
+    survey_bot.solve(g, survey_bot.Bot())
+    assert g['wSvDone'] >= 1
+    g.tick(60)
+    assert g['wSvDone'] == 2
+    assert g['wSolved'] == 1
+    t = g.word('wBest')
+    assert t >= 1, t
+    g.press('b')
+    g.settle()
+    g.press('b')
+    g.wait_state('MENU')
+    g.stop()
+    g = Game(keep_save=True)
+    assert g['wSolved'] == 1 and g.word('wBest') == t, 'the save was lost'
+    g.stop()
+
+
+@test
+def quit_keeps_the_grid_and_it_resumes():
+    g = open_survey()
+    g.press('select')
+    g.settle()          # survey pack: 10x10
+    g.press('a')
+    g.settle()
+    for _ in range(3):
+        g.press('a', 2, 2)
+        g.press('right', 2, 2)
+    g.press('b', 2, 2)
+    cells = g.bytes('wSvCell', 100)
+    g.tick(130)
+    g.press('start')
+    g['wSvPSel'] = 3
+    g.press('a')
+    g.settle()
+    assert g['wResId'] == g['wSvPuz']
+    g.press('b')
+    g.wait_state('MENU')
+    g.stop()
+    g = open_survey(keep=True)
+    assert g['wSvPack'] == 1, 'should open where the unfinished puzzle is'
+    g.press('a')
+    g.settle()
+    assert g.bytes('wSvCell', 100) == cells
+    assert g.word('wSvSecs') >= 2
+    g.stop()
+
+
+@test
+def paint_by_holding_and_x_never_overwrites_fills():
+    g = open_survey()
+    g.press('select')
+    g.settle()
+    g.press('a')
+    g.settle()
+    g.hold('a')
+    g.tick(2)
+    for _ in range(3):
+        g.press('right', 2, 2)
+    g.let_go('a')
+    g.tick(2)
+    assert g.bytes('wSvCell', 4) == [1, 1, 1, 1], g.bytes('wSvCell', 4)
+    # X painting from the left skips the fills
+    g.press('down', 2, 2)
+    g.press('up', 2, 2)
+    for _ in range(3):
+        g.press('left', 2, 2)
+    g.press('down', 2, 2)
+    g.hold('b')
+    g.tick(2)
+    g.press('up', 2, 2)
+    for _ in range(5):
+        g.press('right', 2, 2)
+    g.let_go('b')
+    g.tick(2)
+    assert g.bytes('wSvCell', 6) == [1, 1, 1, 1, 2, 2], g.bytes('wSvCell', 6)
+    # clear X from the pause menu
+    g.press('start')
+    g['wSvPSel'] = 2
+    g.press('a')
+    assert g.bytes('wSvCell', 6) == [1, 1, 1, 1, 0, 0]
+    # restart
+    g.press('start')
+    g['wSvPSel'] = 1
+    g.press('a')
+    assert sum(g.bytes('wSvCell', 100)) == 0 and g.word('wSvSecs') == 0
+    g.stop()
+
+
+@test
+def masher_never_breaks_a_rule():
+    import random
+    rng = random.Random(3)
+    g = open_survey()
+    checks = survey_bot.Checks(g)
+    for _ in range(60 * 60 * 3):
+        if rng.random() < 0.1:
+            g.let_go()
+            for b in rng.sample(['a', 'b', 'up', 'down', 'left', 'right', 'start', 'select'], rng.randint(0, 2)):
+                g.hold(b)
+        g.tick()
+        checks.frame()
+    g.stop()
+    assert not checks.broken, checks.broken[:5]
+
+
+if __name__ == '__main__':
+    only = sys.argv[sys.argv.index('-k') + 1] if '-k' in sys.argv else ''
+    bad = 0
+    for t in TESTS:
+        if only not in t.__name__:
+            continue
+        t0 = time.time()
+        try:
+            t()
+            print(f'ok   {t.__name__} ({time.time() - t0:.1f}s)')
+        except Exception as e:
+            bad += 1
+            import traceback
+            traceback.print_exc()
+            print(f'FAIL {t.__name__}: {e}')
+    print('all passed' if not bad else f'{bad} failed')
+    sys.exit(1 if bad else 0)
