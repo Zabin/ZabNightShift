@@ -1,0 +1,768 @@
+{
+ "rom_sha1": "d3688e2107cd344be5dc506b8ff40f4e1cdac1ef",
+ "date": "2026-12-22",
+ "sessions": {
+  "survey": {
+   "puzzles": [
+    {
+     "puzzle": "STAR",
+     "size": "5x5",
+     "player": "quick and careful",
+     "solved": true,
+     "minutes": 0.1,
+     "presses": 71,
+     "wrong_fills_fixed": 0,
+     "best_time_saved_s": 7
+    },
+    {
+     "puzzle": "CRESCENT MOON",
+     "size": "5x5",
+     "player": "quick and careful",
+     "solved": true,
+     "minutes": 0.1,
+     "presses": 72,
+     "wrong_fills_fixed": 0,
+     "best_time_saved_s": 8
+    },
+    {
+     "puzzle": "ROCKET",
+     "size": "5x5",
+     "player": "quick and careful",
+     "solved": true,
+     "minutes": 0.1,
+     "presses": 65,
+     "wrong_fills_fixed": 0,
+     "best_time_saved_s": 7
+    },
+    {
+     "puzzle": "SATELLITE",
+     "size": "5x5",
+     "player": "quick and careful",
+     "solved": true,
+     "minutes": 0.1,
+     "presses": 54,
+     "wrong_fills_fixed": 0,
+     "best_time_saved_s": 6
+    },
+    {
+     "puzzle": "COMMS SATELLITE",
+     "size": "10x10",
+     "player": "slow and careless",
+     "solved": true,
+     "minutes": 2.0,
+     "presses": 299,
+     "wrong_fills_fixed": 2,
+     "best_time_saved_s": 120
+    },
+    {
+     "puzzle": "LAUNCH VEHICLE",
+     "size": "10x10",
+     "player": "slow and careless",
+     "solved": true,
+     "minutes": 2.4,
+     "presses": 363,
+     "wrong_fills_fixed": 3,
+     "best_time_saved_s": 144
+    },
+    {
+     "puzzle": "SPACE HELMET",
+     "size": "10x10",
+     "player": "slow and careless",
+     "solved": true,
+     "minutes": 2.9,
+     "presses": 419,
+     "wrong_fills_fixed": 7,
+     "best_time_saved_s": 174
+    },
+    {
+     "puzzle": "ASTRONAUT",
+     "size": "12x12",
+     "player": "fills only, no X marks",
+     "solved": true,
+     "minutes": 0.9,
+     "presses": 325,
+     "wrong_fills_fixed": 0,
+     "best_time_saved_s": 50
+    },
+    {
+     "puzzle": "SPACE STATION",
+     "size": "12x12",
+     "player": "fills only, no X marks",
+     "solved": true,
+     "minutes": 0.7,
+     "presses": 269,
+     "wrong_fills_fixed": 0,
+     "best_time_saved_s": 42
+    }
+   ],
+   "pictures_solved_in_save": 9,
+   "menu": [
+    "OPS FLOOR FLOOR 1/2",
+    "SKY SURVEY",
+    "SOLVED 9/48",
+    "DEBRIS SWEEP",
+    "CLEARED 0",
+    "UPLINK",
+    "NETWORKS 0",
+    "DECRYPT",
+    "BROKEN 0",
+    "SPECTRUM",
+    "WINS 0",
+    "TRACKING PASS",
+    "BEST SHIFT --",
+    "SELECT: SOUND+MUSIC",
+    "GROUND STATION 9"
+   ],
+   "ok": true,
+   "minutes_played": 9.7,
+   "wall_seconds": 23,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "sweep": {
+   "fields": [
+    {
+     "size": "10x8, 10 debris",
+     "result": "lost",
+     "guesses": 2,
+     "minutes": 0.1
+    },
+    {
+     "size": "10x8, 10 debris",
+     "result": "won",
+     "guesses": 0,
+     "minutes": 0.1
+    },
+    {
+     "size": "10x8, 10 debris",
+     "result": "won",
+     "guesses": 0,
+     "minutes": 0.1
+    },
+    {
+     "size": "10x8, 10 debris",
+     "result": "won",
+     "guesses": 0,
+     "minutes": 0.1
+    },
+    {
+     "size": "16x12, 30 debris",
+     "result": "won",
+     "guesses": 1,
+     "minutes": 0.6
+    },
+    {
+     "size": "16x12, 30 debris",
+     "result": "won",
+     "guesses": 1,
+     "minutes": 0.6
+    },
+    {
+     "size": "16x12, 30 debris",
+     "result": "won",
+     "guesses": 0,
+     "minutes": 0.7
+    },
+    {
+     "size": "16x12, 30 debris",
+     "result": "won",
+     "guesses": 0,
+     "minutes": 0.5
+    },
+    {
+     "size": "20x16, 60 debris",
+     "result": "lost",
+     "guesses": 1,
+     "minutes": 1.3
+    },
+    {
+     "size": "20x16, 60 debris",
+     "result": "lost",
+     "guesses": 6,
+     "minutes": 1.3
+    },
+    {
+     "size": "20x16, 60 debris",
+     "result": "won",
+     "guesses": 2,
+     "minutes": 1.0
+    },
+    {
+     "size": "20x16, 60 debris",
+     "result": "lost",
+     "guesses": 3,
+     "minutes": 0.0
+    }
+   ],
+   "clears_saved": 8,
+   "menu": [
+    "OPS FLOOR FLOOR 1/2",
+    "SKY SURVEY",
+    "SOLVED 0/48",
+    "DEBRIS SWEEP",
+    "CLEARED 8",
+    "UPLINK",
+    "NETWORKS 0",
+    "DECRYPT",
+    "BROKEN 0",
+    "SPECTRUM",
+    "WINS 0",
+    "TRACKING PASS",
+    "BEST SHIFT --",
+    "SELECT: SOUND+MUSIC",
+    "GROUND STATION 9"
+   ],
+   "ok": true,
+   "minutes_played": 7.0,
+   "wall_seconds": 16,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "uplink": {
+   "networks": [
+    {
+     "size": "5x5",
+     "linked": true,
+     "moves": 21,
+     "minutes": 0.1
+    },
+    {
+     "size": "5x5",
+     "linked": true,
+     "moves": 20,
+     "minutes": 0.1
+    },
+    {
+     "size": "5x5",
+     "linked": true,
+     "moves": 30,
+     "minutes": 0.1
+    },
+    {
+     "size": "7x7",
+     "linked": true,
+     "moves": 38,
+     "minutes": 0.2
+    },
+    {
+     "size": "7x7",
+     "linked": true,
+     "moves": 43,
+     "minutes": 0.2
+    },
+    {
+     "size": "7x7",
+     "linked": true,
+     "moves": 39,
+     "minutes": 0.2
+    },
+    {
+     "size": "9x8",
+     "linked": true,
+     "moves": 65,
+     "minutes": 0.3
+    },
+    {
+     "size": "9x8",
+     "linked": true,
+     "moves": 58,
+     "minutes": 0.3
+    },
+    {
+     "size": "9x8",
+     "linked": true,
+     "moves": 64,
+     "minutes": 0.3
+    }
+   ],
+   "networks_saved": 9,
+   "menu": [
+    "OPS FLOOR FLOOR 1/2",
+    "SKY SURVEY",
+    "SOLVED 0/48",
+    "DEBRIS SWEEP",
+    "CLEARED 0",
+    "UPLINK",
+    "NETWORKS 9",
+    "DECRYPT",
+    "BROKEN 0",
+    "SPECTRUM",
+    "WINS 0",
+    "TRACKING PASS",
+    "BEST SHIFT --",
+    "SELECT: SOUND+MUSIC",
+    "GROUND STATION 9"
+   ],
+   "ok": true,
+   "minutes_played": 1.8,
+   "wall_seconds": 4,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "decrypt": {
+   "codes": [
+    {
+     "mode": "standard",
+     "result": "won",
+     "tries": 4
+    },
+    {
+     "mode": "standard",
+     "result": "won",
+     "tries": 4
+    },
+    {
+     "mode": "standard",
+     "result": "won",
+     "tries": 4
+    },
+    {
+     "mode": "standard",
+     "result": "won",
+     "tries": 5
+    },
+    {
+     "mode": "standard",
+     "result": "won",
+     "tries": 3
+    },
+    {
+     "mode": "standard",
+     "result": "won",
+     "tries": 1
+    },
+    {
+     "mode": "hard (repeats)",
+     "result": "won",
+     "tries": 4
+    },
+    {
+     "mode": "hard (repeats)",
+     "result": "won",
+     "tries": 6
+    },
+    {
+     "mode": "hard (repeats)",
+     "result": "won",
+     "tries": 6
+    },
+    {
+     "mode": "hard (repeats)",
+     "result": "won",
+     "tries": 6
+    },
+    {
+     "mode": "hard (repeats)",
+     "result": "won",
+     "tries": 3
+    },
+    {
+     "mode": "hard (repeats)",
+     "result": "won",
+     "tries": 7
+    }
+   ],
+   "codes_broken_saved": 12,
+   "menu": [
+    "OPS FLOOR FLOOR 1/2",
+    "SKY SURVEY",
+    "SOLVED 0/48",
+    "DEBRIS SWEEP",
+    "CLEARED 0",
+    "UPLINK",
+    "NETWORKS 0",
+    "DECRYPT",
+    "BROKEN 12",
+    "SPECTRUM",
+    "WINS 0",
+    "TRACKING PASS",
+    "BEST SHIFT --",
+    "SELECT: SOUND+MUSIC",
+    "GROUND STATION 9"
+   ],
+   "ok": true,
+   "minutes_played": 1.3,
+   "wall_seconds": 3,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "spectrum": {
+   "games": [
+    {
+     "computer": "Cadet",
+     "player": "random",
+     "score (player-computer)": "41-23",
+     "result": "win",
+     "minutes": 0.5
+    },
+    {
+     "computer": "Cadet",
+     "player": "greedy",
+     "score (player-computer)": "37-27",
+     "result": "win",
+     "minutes": 0.5
+    },
+    {
+     "computer": "Cadet",
+     "player": "corners",
+     "score (player-computer)": "56-8",
+     "result": "win",
+     "minutes": 0.5
+    },
+    {
+     "computer": "Officer",
+     "player": "random",
+     "score (player-computer)": "23-41",
+     "result": "loss",
+     "minutes": 0.5
+    },
+    {
+     "computer": "Officer",
+     "player": "greedy",
+     "score (player-computer)": "23-41",
+     "result": "loss",
+     "minutes": 0.5
+    },
+    {
+     "computer": "Officer",
+     "player": "corners",
+     "score (player-computer)": "35-29",
+     "result": "win",
+     "minutes": 0.5
+    },
+    {
+     "computer": "Commander",
+     "player": "random",
+     "score (player-computer)": "17-47",
+     "result": "loss",
+     "minutes": 0.7
+    },
+    {
+     "computer": "Commander",
+     "player": "greedy",
+     "score (player-computer)": "28-36",
+     "result": "loss",
+     "minutes": 0.6
+    },
+    {
+     "computer": "Commander",
+     "player": "corners",
+     "score (player-computer)": "21-43",
+     "result": "loss",
+     "minutes": 0.7
+    }
+   ],
+   "record_saved": {
+    "wins": [
+     3,
+     1,
+     0
+    ],
+    "losses": [
+     0,
+     2,
+     3
+    ]
+   },
+   "menu": [
+    "OPS FLOOR FLOOR 1/2",
+    "SKY SURVEY",
+    "SOLVED 0/48",
+    "DEBRIS SWEEP",
+    "CLEARED 0",
+    "UPLINK",
+    "NETWORKS 0",
+    "DECRYPT",
+    "BROKEN 0",
+    "SPECTRUM",
+    "WINS 4",
+    "TRACKING PASS",
+    "BEST SHIFT --",
+    "SELECT: SOUND+MUSIC",
+    "GROUND STATION 9"
+   ],
+   "ok": true,
+   "minutes_played": 5.3,
+   "wall_seconds": 14,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "tracking": {
+   "shifts": [
+    {
+     "reaction_ms": 100,
+     "passes_pct": [
+      97,
+      97,
+      90,
+      85,
+      82
+     ],
+     "shift_pct": 90
+    },
+    {
+     "reaction_ms": 200,
+     "passes_pct": [
+      76,
+      78,
+      71,
+      62,
+      61
+     ],
+     "shift_pct": 69
+    },
+    {
+     "reaction_ms": 333,
+     "passes_pct": [
+      47,
+      43,
+      40,
+      31,
+      33
+     ],
+     "shift_pct": 38
+    },
+    {
+     "reaction_ms": 500,
+     "passes_pct": [
+      29,
+      30,
+      27,
+      21,
+      22
+     ],
+     "shift_pct": 25
+    }
+   ],
+   "best_saved_pct": 90,
+   "shifts_saved": 4,
+   "menu": [
+    "OPS FLOOR FLOOR 1/2",
+    "SKY SURVEY",
+    "SOLVED 0/48",
+    "DEBRIS SWEEP",
+    "CLEARED 0",
+    "UPLINK",
+    "NETWORKS 0",
+    "DECRYPT",
+    "BROKEN 0",
+    "SPECTRUM",
+    "WINS 0",
+    "TRACKING PASS",
+    "BEST SHIFT 90%",
+    "SELECT: SOUND+MUSIC",
+    "GROUND STATION 9"
+   ],
+   "ok": true,
+   "minutes_played": 5.0,
+   "wall_seconds": 11,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "frequency": {
+   "plans": [
+    {
+     "pack": "DAY ROSTER",
+     "plan": 1,
+     "player": "quick",
+     "filed": true,
+     "minutes": 0.2,
+     "givens": 9
+    },
+    {
+     "pack": "DAY ROSTER",
+     "plan": 2,
+     "player": "slow and careless",
+     "filed": true,
+     "minutes": 0.5,
+     "givens": 12
+    },
+    {
+     "pack": "DAY ROSTER",
+     "plan": 3,
+     "player": "steady",
+     "filed": true,
+     "minutes": 0.3,
+     "givens": 10
+    },
+    {
+     "pack": "NIGHT ROSTER",
+     "plan": 1,
+     "player": "quick",
+     "filed": true,
+     "minutes": 0.2,
+     "givens": 10
+    },
+    {
+     "pack": "NIGHT ROSTER",
+     "plan": 2,
+     "player": "slow and careless",
+     "filed": true,
+     "minutes": 0.5,
+     "givens": 11
+    },
+    {
+     "pack": "NIGHT ROSTER",
+     "plan": 3,
+     "player": "steady",
+     "filed": true,
+     "minutes": 0.2,
+     "givens": 10
+    },
+    {
+     "pack": "EVEN BAND",
+     "plan": 1,
+     "player": "quick",
+     "filed": true,
+     "minutes": 0.2,
+     "givens": 6
+    },
+    {
+     "pack": "EVEN BAND",
+     "plan": 2,
+     "player": "slow and careless",
+     "filed": true,
+     "minutes": 0.5,
+     "givens": 7
+    },
+    {
+     "pack": "EVEN BAND",
+     "plan": 3,
+     "player": "steady",
+     "filed": true,
+     "minutes": 0.3,
+     "givens": 8
+    }
+   ],
+   "filed_saved": 9,
+   "menu": [
+    "OPS FLOOR FLOOR 2/2",
+    "FREQUENCY PLAN",
+    "FILED 9/40",
+    "FLEET PLOT",
+    "FOUND 0/36",
+    "RELAY NET",
+    "OFFLINE",
+    "HANGAR",
+    "OFFLINE",
+    "NIGHT PATIENCE",
+    "OFFLINE",
+    "DOCKING",
+    "OFFLINE",
+    "SELECT: SOUND+MUSIC",
+    "GROUND STATION 9"
+   ],
+   "ok": true,
+   "minutes_played": 3.2,
+   "wall_seconds": 7,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "fleet": {
+   "skies": [
+    {
+     "pack": "LOW ORBIT",
+     "sky": 1,
+     "player": "quick, marks sky too",
+     "plotted": true,
+     "minutes": 0.2
+    },
+    {
+     "pack": "LOW ORBIT",
+     "sky": 2,
+     "player": "slow and careless",
+     "plotted": true,
+     "minutes": 0.1
+    },
+    {
+     "pack": "LOW ORBIT",
+     "sky": 3,
+     "player": "steady",
+     "plotted": true,
+     "minutes": 0.1
+    },
+    {
+     "pack": "HIGH ORBIT",
+     "sky": 1,
+     "player": "quick, marks sky too",
+     "plotted": true,
+     "minutes": 0.3
+    },
+    {
+     "pack": "HIGH ORBIT",
+     "sky": 2,
+     "player": "slow and careless",
+     "plotted": true,
+     "minutes": 0.2
+    },
+    {
+     "pack": "HIGH ORBIT",
+     "sky": 3,
+     "player": "steady",
+     "plotted": true,
+     "minutes": 0.2
+    },
+    {
+     "pack": "DEEP SPACE",
+     "sky": 1,
+     "player": "quick, marks sky too",
+     "plotted": true,
+     "minutes": 0.3
+    },
+    {
+     "pack": "DEEP SPACE",
+     "sky": 2,
+     "player": "slow and careless",
+     "plotted": true,
+     "minutes": 0.3
+    },
+    {
+     "pack": "DEEP SPACE",
+     "sky": 3,
+     "player": "steady",
+     "plotted": true,
+     "minutes": 0.2
+    }
+   ],
+   "found_saved": 9,
+   "menu": [
+    "OPS FLOOR FLOOR 2/2",
+    "FREQUENCY PLAN",
+    "FILED 0/40",
+    "FLEET PLOT",
+    "FOUND 9/36",
+    "RELAY NET",
+    "OFFLINE",
+    "HANGAR",
+    "OFFLINE",
+    "NIGHT PATIENCE",
+    "OFFLINE",
+    "DOCKING",
+    "OFFLINE",
+    "SELECT: SOUND+MUSIC",
+    "GROUND STATION 9"
+   ],
+   "ok": true,
+   "minutes_played": 2.1,
+   "wall_seconds": 7,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "masher": {
+   "minutes": 6,
+   "consoles_reached": [
+    "decrypt",
+    "fleet",
+    "spectrum",
+    "survey",
+    "sweep",
+    "uplink"
+   ],
+   "ok": true,
+   "minutes_played": 6.0,
+   "wall_seconds": 14,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  }
+ }
+}

@@ -378,9 +378,9 @@ def main(adapter):
 # ======================================================================= adapter
 # Night Shift: what a cell is, the rules every frame must keep, how to play.
 
-ROM = os.path.join(ROOT, 'NightShift.gbc')
+ROM = os.environ.get('NS_ROM') or os.path.join(ROOT, 'NightShift.gbc')
 NAME = 'nightshift'
-SYMS = json.load(open(os.path.join(ROOT, 'NightShift.sym.json')))
+SYMS = json.load(open(os.path.splitext(ROM)[0] + '.sym.json'))
 STATE = {'TITLE': 0, 'MENU': 1, 'GAME': 2, 'FADEOUT': 3, 'FADEIN': 4, 'DMG': 5}
 STATE_NAME = {v: k for k, v in STATE.items()}
 BURST = (600, 3600)                 # frames per burst: 10 s to a minute
@@ -409,8 +409,8 @@ BESTS_LO = {'sweep best': (2, 3, 2), 'uplink best': (10, 3, 2), 'decrypt fewest'
 BESTS_HI = {'tracking best': (26, 1, 1)}
 # the second floor's block (offsets into wScores2): bit fields that only gain
 # bits, and best values (lower is better, 0 = none)
-BITS2 = {'frequency solved': (0, 6)}
-BESTS2_LO = {'frequency best': (6, 40, 2)}
+BITS2 = {'frequency solved': (0, 6), 'fleet found': (96, 6), 'relay linked': (192, 6)}
+BESTS2_LO = {'frequency best': (6, 40, 2), 'fleet best': (102, 36, 2), 'relay best': (198, 36, 2)}
 
 
 def syms_of(mc):
@@ -488,6 +488,16 @@ def game_cell(mc, name):
             return ('list', rd(mc, 'wFqPack'))
         filled = sum(1 for i in range(36) if rd(mc, 'wFqCell', i))
         return ('board', rd(mc, 'wFqPuz') // 4, filled // 9, rd(mc, 'wFqDone'), rd(mc, 'wFqPause') > 0)
+    if name == 'fleet':
+        if rd(mc, 'wFlMode') == 0:
+            return ('list', rd(mc, 'wFlPack'))
+        marked = sum(1 for i in range(144) if rd(mc, 'wFlMark', i) & 3)
+        return ('board', rd(mc, 'wFlPuz') // 4, marked // 25, rd(mc, 'wFlDone'), rd(mc, 'wFlPause') > 0)
+    if name == 'relay':
+        if rd(mc, 'wRnMode') == 0:
+            return ('list', rd(mc, 'wRnPack'))
+        linked = sum(1 for i in range(64) if rd(mc, 'wRnCell', i) & 0x30)
+        return ('board', rd(mc, 'wRnPuz') // 4, linked // 8, rd(mc, 'wRnDone'), rd(mc, 'wRnPause') > 0)
     return ('?',)
 
 
@@ -545,7 +555,7 @@ def coverage(cells):
 # where each console's game_cell keeps its end flag (survey: 1 revealing,
 # 2 solved screen; sweep: 1 won, 2 lost; uplink: linked; decrypt: 1 broken,
 # 2 out of tries; spectrum: the game is over)
-END = {'survey': 3, 'sweep': 4, 'uplink': 3, 'decrypt': 3, 'spectrum': 3, 'frequency': 3}
+END = {'survey': 3, 'sweep': 4, 'uplink': 3, 'decrypt': 3, 'spectrum': 3, 'frequency': 3, 'fleet': 3, 'relay': 3}
 
 
 class Checks:
@@ -739,6 +749,30 @@ class Checks:
                 if rd(mc, 'wFqDone'):
                     if [rd(mc, 'wFqCell', i) for i in range(36)] != [rd(mc, 'wFqSol', i) & 7 for i in range(36)]:
                         return self.broke('solved-but-wrong', rd(mc, 'wFqPuz'), where=con)
+        if con == 'fleet' and rd(mc, 'wFlMode'):
+            n = rd(mc, 'wFlN')
+            if n not in (8, 10) or not (rd(mc, 'wFlCX') < n and rd(mc, 'wFlCY') < n):
+                return self.broke('cursor-outside', ('fleet', n, rd(mc, 'wFlCX'), rd(mc, 'wFlCY')), where=con)
+            if mc.frame % 10 == 0:
+                for i in range(144):
+                    r, c = divmod(i, 12)
+                    m = rd(mc, 'wFlMark', i)
+                    if (r in (0, 11) or c in (0, 11) or r > n or c > n) and m:
+                        return self.broke('mark-off-board', (i, m), where=con)
+                    if m & 0x7C:
+                        return self.broke('bad-mark', (i, m), where=con)
+        if con == 'relay' and rd(mc, 'wRnMode'):
+            w, h = rd(mc, 'wRnW'), rd(mc, 'wRnH')
+            if not (rd(mc, 'wRnCX') < w and rd(mc, 'wRnCY') < h) or w * h > 64:
+                return self.broke('cursor-outside', ('relay', w, h, rd(mc, 'wRnCX'), rd(mc, 'wRnCY')), where=con)
+            if mc.frame % 10 == 0:
+                towers = sum(1 for i in range(w * h) if rd(mc, 'wRnCell', i) & 0x80)
+                if towers != rd(mc, 'wRnNet', 2):
+                    return self.broke('given-changed', ('relay towers', towers), where=con)
+                for i in range(w * h):
+                    v = rd(mc, 'wRnCell', i)
+                    if not v & 0x80 and (v & 0x30 == 0x30 or (v & 0x30 and not 1 <= v & 3 <= 2)):
+                        return self.broke('bad-cell', ('relay', i, v), where=con)
         if con == 'tracking':
             if rd(mc, 'wTpPhase') > 4 or rd(mc, 'wTpPass') > 5:
                 return self.broke('tracking-phase', (rd(mc, 'wTpPhase'), rd(mc, 'wTpPass')), where=con)
@@ -894,6 +928,28 @@ class Policy:
                         ex.on_broken(ex.checks.broke('frequency-bot-stuck', f'plan {g["wFqPuz"]}',
                                                      where=g['wFqPuz']), out_dir)
                         return True
+            elif con == 'fleet':
+                if rd(mc, 'wFlMode') != 1 or rd(mc, 'wFlDone') or rd(mc, 'wFlPause'):
+                    return False
+                import fleet_bot
+                honest = all(not (rd(mc, 'wFlMark', i) & 3) or rd(mc, 'wFlMark', i) & 0x80 for i in range(144))
+                got = fleet_bot.solve(g, think=r.choice((1, 3, 8)), tidy=r.random() < 0.5,
+                                      careless=r.choice((0, 0.1)), rng=r)
+                if got is None and honest and mc.frame < end - 5 and not g['wFlDone']:
+                    ex.on_broken(ex.checks.broke('fleet-bot-stuck', f'sky {g["wFlPuz"]}', where=g['wFlPuz']),
+                                 out_dir)
+                    return True
+            elif con == 'relay':
+                if rd(mc, 'wRnMode') != 1 or rd(mc, 'wRnDone') or rd(mc, 'wRnPause'):
+                    return False
+                import relay_bot
+                honest = not any(rd(mc, 'wRnCell', i) & 0x30 and not rd(mc, 'wRnCell', i) & 0x80
+                                 for i in range(64))
+                got = relay_bot.solve(g, think=r.choice((1, 3, 8)), careless=r.choice((0, 0.1)), rng=r)
+                if got is None and honest and mc.frame < end - 5 and not g['wRnDone']:
+                    ex.on_broken(ex.checks.broke('relay-bot-stuck', f'network {g["wRnPuz"]}',
+                                                 where=g['wRnPuz']), out_dir)
+                    return True
             elif con == 'tracking':
                 import tracking_bot
                 tracking_bot.play_shift(g, lag=r.choice((6, 12, 20, 30)), limit=end - mc.frame)

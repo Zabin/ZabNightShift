@@ -14,7 +14,7 @@ import tempfile
 from pyboy import PyBoy
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROM = os.path.join(ROOT, 'NightShift.gbc')
+ROM = os.environ.get('NS_ROM') or os.path.join(ROOT, 'NightShift.gbc')   # NS_ROM: test another build
 TMP = os.environ.get('NS_TMP') or tempfile.mkdtemp(prefix='nightshift-')
 
 STATE = {'TITLE': 0, 'MENU': 1, 'GAME': 2, 'FADEOUT': 3, 'FADEIN': 4, 'DMG': 5}
@@ -22,7 +22,7 @@ BUTTONS = ['a', 'b', 'start', 'select', 'up', 'down', 'left', 'right']
 
 
 def syms():
-    return json.load(open(os.path.join(ROOT, 'NightShift.sym.json')))
+    return json.load(open(os.path.splitext(ROM)[0] + '.sym.json'))
 
 
 class Game:

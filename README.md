@@ -10,6 +10,10 @@ Gambatte, Emulicious) or on a flash cart.
 
 ![Title](docs/screens/title.png) ![Ops floor, page 1](docs/screens/menu.png) ![Ops floor, page 2](docs/screens/menu2.png)
 
+**[Playtest report](docs/PLAYTEST.md):** every console played by bots and a
+save-state explorer, with results per game and the rules checked on every
+frame. It is refreshed with every update.
+
 ## The consoles
 
 | Console | What it is | Controls |
@@ -20,10 +24,12 @@ Gambatte, Emulicious) or on a flash cart.
 | **Decrypt** | Break a 4-symbol code in 10 tries. Solid pegs: right symbol, right place. Hollow: right symbol, wrong place. Standard (no repeats) or Hard (repeats). | Left/right slot, up/down symbol, A send, B clear, Start pause |
 | **Spectrum** | Flipping-disc strategy on an 8x8 board against the station computer: Cadet, Officer, Commander. | D-pad, A place, B show your legal moves, Start pause |
 | **Frequency Plan** | Number logic: fill a 6x6 grid with channels 1 to 6, none twice in a row, column or 2x3 sector. 40 plans in three packs: Day Roster, Night Roster (needs pairs and pointing), Even Band (shaded cells hold even channels, very few givens). Every plan is proven to have one answer that logic alone reaches. | Select picks the pen channel (hold Select and Left/Right to go back), A sets it (again clears it), B notes it in an empty cell, Start pause; clashing channels turn red |
+| **Fleet Plot** | Hidden-satellite logic: each row and column shows how many satellite cells it holds, and a few cells are revealed. Satellites are straight runs of 1 to 4 cells that never touch, not even at a corner. 36 skies: Low Orbit (8x8), High Orbit (10x10), Deep Space (10x10, two to five revealed cells). Every sky is proven to have one answer. | A marks a satellite cell (again clears it), B marks open sky, hold either and move to paint, Start pause; pieces join up as you mark them, corner touches turn red, the fleet panel counts finished ships |
+| **Relay Net** | Connection logic: link relay towers so each has the number of links it shows. Links run straight across or down, one or two side by side, never cross, and every tower must end up in one network. 36 networks: Local 6x6, Regional 8x7, Continental 9x7. Every network is proven to have one answer. | D-pad moves; on a tower, hold A and press a direction to add a link that way (none, one, two, then none again), hold B and press a direction to cut it, Start pause; towers turn green when they have their links and red when over |
 | **Tracking Pass** | Keep the antenna on a satellite through five passes of a shift. The tracks come from orbit geometry. | D-pad slews, hold A to slew faster (it heats up), A between passes |
 
-Five more consoles are on the way (Fleet Plot, Relay Net, Hangar, Night
-Patience, Docking); the menu shows them as OFFLINE until they are built.
+Three more consoles are on the way (Hangar, Night Patience, Docking); the
+menu shows them as OFFLINE until they are built.
 
 On the ops menu: up/down picks a console, left/right turns between the two
 floors of six, A opens it, Select cycles
@@ -46,9 +52,13 @@ your best tracking shift.
 | Tracking Pass: the antenna locked on | Frequency Plan: the Even Band pack |
 | ![Frequency Plan](docs/screens/frequency.png) | ![Frequency Plan filed](docs/screens/frequency-filed.png) |
 | Frequency Plan: a Night Roster plan, notes and clashes | Frequency Plan: an Even Band plan filed |
+| ![Fleet Plot](docs/screens/fleet.png) | ![Fleet Plot plotted](docs/screens/fleet-plotted.png) |
+| Fleet Plot: a Deep Space sky part done | Fleet Plot: a High Orbit fleet plotted |
+| ![Relay Net](docs/screens/relay.png) | ![Relay Net linked](docs/screens/relay-linked.png) |
+| Relay Net: a Continental network half done, one tower over | Relay Net: a Regional network up |
 
 The pictures come from `python3 tools/screens.py`, which plays every console
-with its bot and saves what it sees.
+with its bot, saves what it sees and rewrites the playtest report.
 
 ## Build and test
 
@@ -57,6 +67,8 @@ Needs Python 3 and `pip install pyboy pillow` (pyboy for the tests only).
     python3 tools/build.py                  # NightShift.gbc and NightShift.sym.json
     python3 tools/nonogram.py               # proves every picture has one answer
     python3 tools/channels.py               # proves every Frequency Plan has one answer
+    python3 tools/fleet.py                  # proves every Fleet Plot sky has one answer
+    python3 tools/relay.py                  # proves every Relay Net network has one answer
     python3 tests/test_game.py              # 16 tests in a headless Game Boy Color
     python3 tools/playbot.py --out DIR      # bots play every console, results.json
     python3 tools/explore.py --minutes 30   # save-state explorer with per-frame checks

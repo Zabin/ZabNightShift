@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
-"""Screenshots for the README: the title, both menu pages and every console
-that is built, at 2x, into docs/screens/. Run it after every game update.
+"""Screenshots and the playtest report, refreshed together. Run it after
+every game update:
 
-    python3 tools/screens.py
+    python3 tools/screens.py                  # bots on every console
+    python3 tools/screens.py --explore 15     # and 15 minutes of the explorer
 
-It plays each console with its bot (tools/playbot.py sessions) and keeps the
-pictures those sessions take, plus the title and the menu.
+1. The title and both menu pages, at 2x, into docs/screens/.
+2. Every playbot session (tools/playbot.py) from a fresh boot: its results go
+   to docs/playtest/bots/results.json, its pictures (2x) to docs/screens/.
+3. With --explore N: the save-state explorer (tools/explore.py) for N
+   minutes; its report goes to docs/playtest/explorer/report.json.
+4. tools/report.py writes docs/PLAYTEST.md from both.
 """
+import argparse
+import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -19,6 +27,7 @@ sys.path.insert(0, HERE)
 import playbot  # noqa: E402
 
 OUT = os.path.join(ROOT, 'docs', 'screens')
+PLAY = os.path.join(ROOT, 'docs', 'playtest')
 
 
 def save2x(src, name):
@@ -27,9 +36,7 @@ def save2x(src, name):
     im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, name))
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    tmp = tempfile.mkdtemp(prefix='screens-')
+def shell_pictures(tmp):
     run = playbot.Run('screens', tmp)
     p = playbot.Player(run)
     p.wait_state('TITLE', 300)
@@ -44,21 +51,28 @@ def main():
     p.tick(30)
     p.screen(os.path.join(tmp, 'menu2.png'))
     run.stop()
-    for name in ('title', 'menu', 'menu2'):
-        save2x(os.path.join(tmp, name + '.png'), name + '.png')
-    for name, fn in playbot.SESSIONS:
-        if name == 'masher':
-            continue
-        run = playbot.Run(name, tmp)
-        p = playbot.Player(run)
-        p.to_menu()
-        fn(p, {})
-        run.stop()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--explore', type=float, default=0, help='minutes of the explorer (0: keep the last report)')
+    a = ap.parse_args()
+    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(os.path.join(PLAY, 'bots'), exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix='screens-')
+    shell_pictures(tmp)
+    results = playbot.run_all(tmp)
+    json.dump(results, open(os.path.join(PLAY, 'bots', 'results.json'), 'w'), indent=1)
     for f in sorted(os.listdir(tmp)):
-        if f.endswith('.png') and f not in ('title.png', 'menu.png', 'menu2.png'):
+        if f.endswith('.png'):
             save2x(os.path.join(tmp, f), f)
     shutil.rmtree(tmp, ignore_errors=True)
-    print('\n'.join(sorted(os.listdir(OUT))))
+    if a.explore:
+        ex_out = os.path.join(PLAY, 'explorer')
+        shutil.rmtree(ex_out, ignore_errors=True)
+        subprocess.run([sys.executable, os.path.join(HERE, 'explore.py'), '--minutes', str(a.explore),
+                        '--out', ex_out], check=True)
+    subprocess.run([sys.executable, os.path.join(HERE, 'report.py')], check=True)
 
 
 if __name__ == '__main__':

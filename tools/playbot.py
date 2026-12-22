@@ -370,6 +370,108 @@ def frequency(p, res):
     res['filed_saved'] = bin(int.from_bytes(bytes(p.bytes('wScores2', 6)), 'little')).count('1')
 
 
+def fleet(p, res):
+    import fleet as fl
+    import fleet_bot
+    p.open_console(7)
+    res['skies'] = []
+    people = [('quick, marks sky too', dict(think=2, tidy=True)),
+              ('slow and careless', dict(think=10, careless=0.15)), ('steady', dict(think=5))]
+    for pack, pk in enumerate(fl.load()):
+        while p['wFlPack'] != pack:
+            p.press('select', 2, 6)
+        p.press('a')
+        p.tick(6)
+        p.settle()
+        for k in range(3):
+            assert p.wait(lambda: p['wFlMode'] == 1 and p['wFlDone'] == 0, 300), 'the sky did not open'
+            p.settle()
+            p.tick(10)
+            who, kw = people[k]
+            t0 = p.frames
+            if pack == 2 and k == 0:
+                # part of the sky, with a clash, for the picture
+                n, rows, cols, hints = fleet_bot.read_screen(p)
+                sol = fl.solve(n, fl.FLEETS[n], rows, cols, hints)[0]
+                done = 0
+                for r in range(n):
+                    for c in range(n):
+                        if sol[r][c] and not fleet_bot.mark(p, r, c) & 0x80 and done < 9:
+                            fleet_bot.goto(p, r, c)
+                            p.press('a', 2, 2)
+                            done += 1
+                        elif not sol[r][c] and r < 3 and not fleet_bot.mark(p, r, c):
+                            fleet_bot.goto(p, r, c)
+                            p.press('b', 2, 2)
+                p.tick(20)
+                p.screen(os.path.join(p.out, 'fleet.png'))
+            got = fleet_bot.solve(p, rng=random.Random(pack * 10 + k), **kw)
+            res['skies'].append({'pack': pk['name'], 'sky': k + 1, 'player': who, 'plotted': got is not None,
+                                 'minutes': round((p.frames - t0) / 3600, 1)})
+            p.tick(30)
+            if pack == 1 and k == 0:
+                p.screen(os.path.join(p.out, 'fleet-plotted.png'))
+            p.press('a' if k < 2 else 'b')
+            p.tick(6)
+            p.settle()
+        p.wait(lambda: p['wFlMode'] == 0, 300)
+        p.tick(10)
+    p.screen(os.path.join(p.out, 'fleet-list.png'))
+    res['found_saved'] = bin(int.from_bytes(bytes(p.bytes('wScores2', 6, 96)), 'little')).count('1')
+
+
+def relay_net(p, res):
+    import relay as rl
+    import relay_bot
+    p.open_console(8)
+    res['networks'] = []
+    people = [('quick', dict(think=2)), ('slow and careless', dict(think=10, careless=0.2)),
+              ('steady', dict(think=5))]
+    for pack, pk in enumerate(rl.load()):
+        while p['wRnPack'] != pack:
+            p.press('select', 2, 6)
+        p.press('a')
+        p.tick(6)
+        p.settle()
+        for k in range(3):
+            assert p.wait(lambda: p['wRnMode'] == 1 and p['wRnDone'] == 0, 300), 'the network did not open'
+            p.settle()
+            p.tick(10)
+            who, kw = people[k]
+            t0 = p.frames
+            if pack == 2 and k == 0:
+                # half the links, and one too many, for the picture
+                w, h, towers = relay_bot.read_screen(p)
+                sol = rl.solve(w, h, towers)[0]
+                edges = rl.edges_of(w, h, towers)
+                for e, (a, b, cells) in enumerate(edges[:len(edges) // 2]):
+                    ra, ca, _ = towers[a]
+                    d = 'right' if towers[b][0] == ra else 'down'
+                    relay_bot.goto(p, ra, ca)
+                    for _ in range(sol[e] or (1 if e == 0 else 0)):
+                        relay_bot.link(p, d)
+                p.tick(20)
+                p.screen(os.path.join(p.out, 'relay.png'))
+                for e, (a, b, cells) in enumerate(edges):      # clear it all again
+                    ra, ca, _ = towers[a]
+                    d = 'right' if towers[b][0] == ra else 'down'
+                    relay_bot.goto(p, ra, ca)
+                    relay_bot.link(p, d, 'b')
+            got = relay_bot.solve(p, rng=random.Random(pack * 10 + k), **kw)
+            res['networks'].append({'pack': pk['name'], 'network': k + 1, 'player': who,
+                                    'linked': got is not None, 'minutes': round((p.frames - t0) / 3600, 1),
+                                    'towers': len(relay_bot.read_screen(p)[2])})
+            p.tick(30)
+            if pack == 1 and k == 0:
+                p.screen(os.path.join(p.out, 'relay-linked.png'))
+            p.press('a' if k < 2 else 'b')
+            p.tick(6)
+            p.settle()
+        p.wait(lambda: p['wRnMode'] == 0, 300)
+        p.tick(10)
+    res['linked_saved'] = bin(int.from_bytes(bytes(p.bytes('wScores2', 6, 192)), 'little')).count('1')
+
+
 def masher(p, res):
     pol = ex.Policy(random.Random(42))
     pol.kind = 'masher'
@@ -387,23 +489,21 @@ def masher(p, res):
 
 SESSIONS = [('survey', survey), ('sweep', sweep), ('uplink', uplink), ('decrypt', decrypt),
             ('spectrum', spectrum), ('tracking', tracking), ('frequency', frequency),
-            ('masher', masher)]
+            ('fleet', fleet), ('relay', relay_net), ('masher', masher)]
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--out', default='playtest')
-    ap.add_argument('--only', default='')
-    a = ap.parse_args()
-    os.makedirs(a.out, exist_ok=True)
-    only = [s for s in a.only.split(',') if s]
-    results = {'rom_sha1': ex.sha1(ex.ROM), 'sessions': {}}
+def run_all(out, only=()):
+    """Every session (or those named), from fresh boots; results.json and the
+    sessions' pictures go to out. Returns the results."""
+    os.makedirs(out, exist_ok=True)
+    import datetime
+    results = {'rom_sha1': ex.sha1(ex.ROM), 'date': datetime.date.today().isoformat(), 'sessions': {}}
     for name, fn in SESSIONS:
         if only and name not in only:
             continue
         print(f'== {name}')
         t0 = time.time()
-        run = Run(name, a.out)
+        run = Run(name, out)
         p = Player(run)
         res = {}
         try:
@@ -412,8 +512,6 @@ def main():
             if name != 'masher':
                 p.back_to_menu()
                 res['menu'] = menu_status(p)
-                if name == 'tracking':
-                    p.screen(os.path.join(a.out, 'menu.png'))
             res['ok'] = True
         except Exception as e:                  # a bot that cannot go on is a finding too
             import traceback
@@ -427,7 +525,16 @@ def main():
         run.stop()
         results['sessions'][name] = res
         print(json.dumps({k: v for k, v in res.items() if k not in ('menu',)}, indent=1)[:3000])
-        json.dump(results, open(os.path.join(a.out, 'results.json'), 'w'), indent=1)
+        json.dump(results, open(os.path.join(out, 'results.json'), 'w'), indent=1)
+    return results
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--out', default='playtest')
+    ap.add_argument('--only', default='')
+    a = ap.parse_args()
+    run_all(a.out, [s for s in a.only.split(',') if s])
 
 
 if __name__ == '__main__':

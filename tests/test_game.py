@@ -488,6 +488,133 @@ def frequency_quit_keeps_the_grid_and_givens_never_change():
     g.stop()
 
 
+@test
+def fleet_every_sky_reads_right_and_the_bot_plots_it():
+    import random
+    import fleet
+    import fleet_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(7)
+    checks = survey_bot.Checks(g)
+    for pi, pk in enumerate(fleet.load()):
+        while g['wFlPack'] != pi:
+            g.press('select', 2, 6)
+        g.press('a')
+        g.tick(6)
+        g.settle()
+        for k, s in enumerate(pk['skies']):
+            for _ in range(300):
+                if g['wFlMode'] == 1 and g['wFlDone'] == 0 and g.state == STATE['GAME']:
+                    break
+                g.tick()
+            g.settle()
+            g.tick(10)
+            n, rows, cols, hints = fleet_bot.read_screen(g)
+            assert (rows, cols) == (s['rows'], s['cols']), (pk['name'], k, 'counts on screen are wrong')
+            assert hints == {(r, c): h for r, c, h in s['hints']}, (pk['name'], k, 'revealed cells are wrong')
+            assert fleet_bot.solve(g, tidy=k % 2 == 0, careless=0.1 if k % 3 == 0 else 0, rng=random.Random(k))
+            # every ship shows as found
+            want = fleet.FLEETS[n]
+            assert [g.at('wFlFound', L) for L in (1, 2, 3, 4)] == [want.count(L) for L in (1, 2, 3, 4)]
+            g.tick(20)
+            g.press('a')
+            g.tick(6)
+            g.settle()
+        g.tick(30)
+    assert bin(int.from_bytes(bytes(g.bytes('wScores2', 6, 96)), 'little')).count('1') == 36
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
+
+
+@test
+def fleet_paint_and_revealed_cells_stay():
+    g = Game()
+    g.to_menu()
+    g.open_console(7)
+    g.press('a')
+    g.tick(6)
+    g.settle()
+    g.tick(10)
+    before = g.bytes('wFlMark', 144)
+    g.hold('a')
+    g.tick(3)
+    for _ in range(7):
+        g.press('right', 2, 3)
+    g.let_go()
+    g.tick(3)
+    row = [g.at('wFlMark', 13 + c) for c in range(8)]
+    assert all(m & 3 == 1 for m in row), row        # a painted line of satellites
+    assert all(g.at('wFlMark', i) == before[i] for i in range(144) if before[i] & 0x80)
+    g.press('start')
+    g.press('select')                               # clear
+    assert all(g.at('wFlMark', i) == (before[i] if before[i] & 0x80 else 0) for i in range(144))
+    g.stop()
+
+
+@test
+def relay_every_network_reads_right_and_the_bot_links_it():
+    import random
+    import relay
+    import relay_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(8)
+    checks = survey_bot.Checks(g)
+    for pi, pk in enumerate(relay.load()):
+        while g['wRnPack'] != pi:
+            g.press('select', 2, 6)
+        g.press('a')
+        g.tick(6)
+        g.settle()
+        for k, net in enumerate(pk['nets']):
+            for _ in range(300):
+                if g['wRnMode'] == 1 and g['wRnDone'] == 0 and g.state == STATE['GAME']:
+                    break
+                g.tick()
+            g.settle()
+            g.tick(10)
+            w, h, towers = relay_bot.read_screen(g)
+            assert towers == [tuple(t) for t in net['towers']], (pk['name'], k, 'towers on screen are wrong')
+            assert relay_bot.solve(g, careless=0.15 if k % 3 == 0 else 0, rng=random.Random(k)), (pk['name'], k)
+            g.tick(20)
+            g.press('a')
+            g.tick(6)
+            g.settle()
+        g.tick(30)
+    assert bin(int.from_bytes(bytes(g.bytes('wScores2', 6, 192)), 'little')).count('1') == 36
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
+
+
+@test
+def relay_links_cycle_and_never_cross():
+    import relay_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(8)
+    g.press('a')
+    g.tick(6)
+    g.settle()
+    g.tick(10)
+    w, h, towers = relay_bot.read_screen(g)
+    r, c, n = towers[0]
+    # find a way from the first tower that reaches another tower
+    import relay
+    e = next(e for e in relay.edges_of(w, h, towers) if e[0] == 0)
+    d = 'right' if towers[e[1]][0] == r else 'down'
+    cell = e[2][0]
+    seen = []
+    for _ in range(3):
+        relay_bot.link(g, d)
+        seen.append(g.at('wRnCell', cell[0] * w + cell[1]) & 3)
+    assert seen == [1, 2, 0], seen
+    relay_bot.link(g, d)
+    relay_bot.link(g, d, 'b')
+    assert g.at('wRnCell', cell[0] * w + cell[1]) == 0
+    g.stop()
+
+
 if __name__ == '__main__':
     only = sys.argv[sys.argv.index('-k') + 1] if '-k' in sys.argv else ''
     bad = 0

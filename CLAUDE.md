@@ -37,5 +37,7 @@
 
 ## Every game update
 - Update README.md (the consoles table, controls, screenshots) in the same
-  change. Run `python3 tools/screens.py` to refresh docs/screens/ and add a
-  picture for any new console (David asked for this on every update).
+  change. Run `python3 tools/screens.py --explore 15` to refresh docs/screens/,
+  the bot and explorer results in docs/playtest/ and docs/PLAYTEST.md; add a
+  playbot session (with pictures) and explorer cells and rules for any new
+  console. David asked for both on every update.
