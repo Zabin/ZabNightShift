@@ -291,6 +291,38 @@ def sweep_bot_clears_fields_and_best_times_save():
     assert not checks.broken, checks.broken[:3]
 
 
+@test
+def uplink_networks_are_new_each_time_and_the_bot_links_them():
+    import uplink_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(2)
+    checks = survey_bot.Checks(g)
+    seen = set()
+    for size in (0, 1, 2):
+        g['wUlSize'] = size
+        g.press('a')
+        g.settle()
+        assert g['wUlDone'] == 0, 'a network started solved'
+        W, H = g['wUlW'], g['wUlH']
+        masks = g.bytes('wUlMask', W * H)
+        assert all(m for m in masks), 'a tile with no cable'
+        # a tree: as many cable ends as twice the links
+        seen.add(tuple(masks))
+        assert uplink_bot.play(g) is not None, 'no solution found'
+        assert g['wUlDone'] == 1
+        assert g['wUlLitN'] == W * H
+        g.press('a')                        # a new network
+        g.tick(3)
+        assert tuple(g.bytes('wUlMask', W * H)) not in seen
+        g.press('b')
+        g.settle()
+    assert g.word('wScores', 8) == 3
+    assert all(g.word('wScores', 10 + 2 * k) for k in range(3))
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
+
+
 if __name__ == '__main__':
     only = sys.argv[sys.argv.index('-k') + 1] if '-k' in sys.argv else ''
     bad = 0

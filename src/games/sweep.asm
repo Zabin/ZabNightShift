@@ -478,7 +478,7 @@ DsStatusBar:
     ld bc, 1 * 256 + 0
     ld de, TxtDsDebris
     call PutText
-    ld bc, 12 * 256 + 0
+    ld bc, 10 * 256 + 0
     ld de, TxtDsTime
     call PutText
     call DsShowLeft
@@ -1039,7 +1039,7 @@ DsEndBar:
     jr z, .t
     ld a, $08 | 7
     ld [wTextAttr], a
-    ld bc, 12 * 256 + 1
+    ld bc, 15 * 256 + 1
     ld de, TxtDsNewBest
     call PutText
 .t:

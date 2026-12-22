@@ -31,7 +31,7 @@ GEN = os.path.join(ROOT, 'src', 'gen')
 CONSOLES = [
     ('survey', 'SKY SURVEY', 'survey'),
     ('sweep', 'DEBRIS SWEEP', 'sweep'),
-    (None, 'UPLINK', 'uplink'),
+    ('uplink', 'UPLINK', 'uplink'),
     (None, 'DECRYPT', 'decrypt'),
     (None, 'SPECTRUM', 'spectrum'),
     (None, 'TRACKING PASS', 'tracking'),
