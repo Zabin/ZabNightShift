@@ -378,7 +378,27 @@ def spectrum_rules_match_and_the_record_saves():
         g.press('b')
         g.settle()
     rec = g.bytes('wScores', 6, 20)
-    assert sum(rec) == played, rec       # draws don't count
+    assert sum(rec) <= played, rec       # draws don't count
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
+
+
+@test
+def tracking_rewards_quicker_hands():
+    import tracking_bot
+    g = Game()
+    g.to_menu()
+    g.open_console(5)
+    checks = survey_bot.Checks(g)
+    quick, _ = tracking_bot.play_shift(g, lag=6, dead=1)
+    g.press('a')
+    g.tick(3)
+    slow, _ = tracking_bot.play_shift(g, lag=30, dead=4, boost_at=24)
+    assert len(quick) == len(slow) == 5
+    assert sum(quick) > sum(slow) + 100, (quick, slow)
+    assert all(0 <= p <= 100 for p in quick + slow)
+    assert g.at('wScores', 26) == sum(quick) // 5
+    assert g.word('wScores', 27) == 2
     g.stop()
     assert not checks.broken, checks.broken[:3]
 

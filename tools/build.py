@@ -34,7 +34,7 @@ CONSOLES = [
     ('uplink', 'UPLINK', 'uplink'),
     ('decrypt', 'DECRYPT', 'decrypt'),
     ('spectrum', 'SPECTRUM', 'spectrum'),
-    (None, 'TRACKING PASS', 'tracking'),
+    ('tracking', 'TRACKING PASS', 'tracking'),
 ]
 
 # sound effects: groups of (frames, sweep, envelope, semitone above C3) on channel 1

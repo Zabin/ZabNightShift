@@ -27,7 +27,8 @@ wNextState:: ds 1
 wCurBank:: ds 1
 wRand:: ds 2
 wTmp:: ds 8
-wTextAttr:: ds 1                ; attribute for PutText (palette | $08 for the font bank)
+wTextAttr:: ds 1
+wCornerPal:: ds 1               ; sprite palette for Corners                ; attribute for PutText (palette | $08 for the font bank)
 
 ; games tell the kernel what to do next
 wGameBank:: ds 1                ; the ROM bank of the game now running

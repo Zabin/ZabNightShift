@@ -206,6 +206,7 @@ GoNow:
     ld [wMapDirty], a
     ld [wGameExit], a
     ld [wGameSwap], a
+    ld [wCornerPal], a
     ldh [rSCX], a
     ldh [rSCY], a
     ld a, LCDC_ON
@@ -1184,7 +1185,8 @@ Corners:
     ld a, c
     sub 2
     ld c, a
-    ld e, 0
+    ld a, [wCornerPal]
+    ld e, a
     call Obj8
     pop bc
     push bc
@@ -1194,7 +1196,9 @@ Corners:
     ld a, [wTmp + 5]
     add a, c
     ld c, a
-    ld e, OAM_XFLIP
+    ld a, [wCornerPal]
+    or OAM_XFLIP
+    ld e, a
     call Obj8
     pop bc
     push bc
@@ -1204,7 +1208,9 @@ Corners:
     ld a, c
     sub 2
     ld c, a
-    ld e, OAM_YFLIP
+    ld a, [wCornerPal]
+    or OAM_YFLIP
+    ld e, a
     call Obj8
     pop bc
     ld a, [wTmp + 5]
@@ -1213,7 +1219,9 @@ Corners:
     ld a, [wTmp + 5]
     add a, c
     ld c, a
-    ld e, OAM_XFLIP | OAM_YFLIP
+    ld a, [wCornerPal]
+    or OAM_XFLIP | OAM_YFLIP
+    ld e, a
     jp Obj8
 
 ; HL = HL * A (8-bit A, 16-bit result, HL < 256). Keeps BC.
