@@ -1,0 +1,4 @@
+__pycache__/
+*.sym.json
+src/gen/
+*.ram

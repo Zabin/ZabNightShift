@@ -1,0 +1,274 @@
+; menu.asm - bank 1: the ops menu. Up/Down picks a console, A opens it,
+; Select changes the sound, B goes back to the title.
+
+DEF MENU_ROW0 EQU 3             ; the first console's row; each takes two
+
+MenuEnter:
+    ld hl, $8000
+    ld de, MenuTiles
+    ld bc, MenuTilesEnd - MenuTiles
+    call LoadTiles
+    ld hl, $8000 + 127 * 16     ; the pointer sprite
+    ld de, MenuArrow
+    ld bc, 16
+    call MemCopy
+    ld de, MenuPals
+    xor a
+    ld b, 8
+    call SetPals
+    ld de, MenuObjPal
+    ld a, 8
+    ld b, 1
+    call SetPals
+    ld a, $08 | 1
+    ld [wTextAttr], a
+    ld bc, 1 * 256 + 1
+    ld de, TxtOps
+    call PutText
+    ld a, $08 | 2
+    ld [wTextAttr], a
+    ld bc, 3 * 256 + 17
+    ld de, TxtStation
+    call PutText
+    ; every console: icon, name, status
+    xor a
+.each:
+    push af
+    call MenuDrawItem
+    pop af
+    inc a
+    cp NUM_CONSOLES
+    jr c, .each
+    call MenuSound
+    jp MenuPointer
+
+; Draw console A (icon, name, status) in the colours for selected or not.
+MenuDrawItem:
+    ld [wTmp + 3], a
+    add a, a
+    add a, MENU_ROW0
+    ld c, a                     ; row
+    ld [wTmp + 4], a
+    ; icon: tiles 16 + i*4 .. (2x2)
+    ld a, [wTmp + 3]
+    add a, a
+    add a, a
+    add a, 16
+    ld [wTmp + 5], a
+    call MenuSelAttr            ; E = 3 or 4
+    ld b, 2
+    ld a, [wTmp + 5]
+    push bc
+    push de
+    call PutTile
+    pop de
+    pop bc
+    inc b
+    ld a, [wTmp + 5]
+    inc a
+    push bc
+    push de
+    call PutTile
+    pop de
+    pop bc
+    dec b
+    inc c
+    ld a, [wTmp + 5]
+    add a, 2
+    push bc
+    push de
+    call PutTile
+    pop de
+    pop bc
+    inc b
+    ld a, [wTmp + 5]
+    add a, 3
+    call PutTile
+    ; name
+    ld a, [wTmp + 3]
+    call MenuEntry              ; HL = its Consoles entry
+    ld a, [hl+]
+    ld [wTmp + 6], a            ; bank
+    ld e, [hl]
+    inc hl
+    ld d, [hl]
+    ld a, [wTmp + 6]
+    and a
+    ld a, $08 | 2               ; offline: dim
+    jr z, .attr
+    ld a, [wTmp + 3]
+    ld b, a
+    ld a, [wMenuSel]
+    cp b
+    ld a, $08 | 0
+    jr nz, .attr
+    ld a, $08 | 1
+.attr:
+    ld [wTextAttr], a
+    ld a, [wTmp + 4]
+    ld c, a
+    ld b, 5
+    call PutText
+    ; status
+    ld a, $08 | 2
+    ld [wTextAttr], a
+    ld a, [wTmp + 6]
+    and a
+    jr nz, .status
+    ld de, TxtOffline
+    jr .put
+.status:
+    call GameStatus
+    ld de, wStatusBuf
+.put:
+    ld a, [wTmp + 4]
+    inc a
+    ld c, a
+    ld b, 5
+    jp PutText
+
+; E = the icon attribute for console wTmp+3 (4 when selected).
+MenuSelAttr:
+    ld a, [wTmp + 3]
+    ld b, a
+    ld a, [wMenuSel]
+    cp b
+    ld e, 3
+    ret nz
+    inc e
+    ret
+
+; HL = the Consoles entry of console A.
+MenuEntry:
+    ld l, a
+    ld h, 0
+    ld d, h
+    ld e, l
+    add hl, hl
+    add hl, de                  ; * 3
+    ld de, Consoles
+    add hl, de
+    ret
+
+MenuSound:
+    ld a, $08 | 2
+    ld [wTextAttr], a
+    ld bc, 1 * 256 + 16
+    ld de, TxtSelect
+    call PutText
+    ld a, $08 | 0
+    ld [wTextAttr], a
+    ld a, [wOptSound]
+    and a
+    ld de, TxtSndOff
+    jr z, .put
+    ld a, [wOptMusic]
+    and a
+    ld de, TxtSndFx
+    jr z, .put
+    ld de, TxtSndAll
+.put:
+    ld bc, 9 * 256 + 16
+    jp PutText
+
+MenuPointer:
+    ld a, [wMenuSel]
+    add a, a
+    add a, MENU_ROW0
+    add a, a
+    add a, a
+    add a, a
+    ld b, a
+    ld a, [wFrame]              ; a gentle nudge
+    and 16
+    rrca
+    rrca
+    rrca
+    rrca
+    add a, 6
+    ld c, a
+    ld hl, ShadowOAM
+    ld d, 127
+    ld e, 0
+    jp Obj8
+
+MenuUpdate:
+    call MenuPointer
+    ld a, [wJoyRep]
+    and PAD_UP | PAD_DOWN
+    jr z, .keys
+    ld b, a
+    ld a, [wMenuSel]
+    ld [wTmp + 7], a            ; the old line
+    bit 6, b                    ; up
+    jr z, .down
+    and a
+    jr nz, .up1
+    ld a, NUM_CONSOLES
+.up1:
+    dec a
+    jr .moved
+.down:
+    inc a
+    cp NUM_CONSOLES
+    jr c, .moved
+    xor a
+.moved:
+    ld [wMenuSel], a
+    ld a, [wTmp + 7]
+    call MenuDrawItem
+    ld a, [wMenuSel]
+    call MenuDrawItem
+    ld hl, SfxMove
+    jp SfxPlay
+.keys:
+    ld a, [wJoyPressed]
+    bit 2, a                    ; Select: sound and music, sound only, silent
+    jr z, .open
+    ld a, [wOptSound]
+    and a
+    jr z, .allon
+    ld a, [wOptMusic]
+    and a
+    jr z, .alloff
+    xor a
+    ld [wOptMusic], a
+    jr .snd
+.alloff:
+    xor a
+    ld [wOptSound], a
+    jr .snd
+.allon:
+    ld a, 1
+    ld [wOptSound], a
+    ld [wOptMusic], a
+.snd:
+    call MenuSound
+    call SaveGame
+    ld hl, SfxMove
+    jp SfxPlay
+.open:
+    ld a, [wJoyPressed]
+    and PAD_A | PAD_START
+    jr z, .back
+    ld a, [wMenuSel]
+    call MenuEntry
+    ld a, [hl]
+    and a
+    jr z, .nope
+    push af
+    ld hl, SfxOpen
+    call SfxPlay
+    pop af
+    jp StartGame
+.nope:
+    ld hl, SfxNope
+    jp SfxPlay
+.back:
+    ld a, [wJoyPressed]
+    and PAD_B
+    ret z
+    ld hl, SfxBack
+    call SfxPlay
+    ld a, STATE_TITLE
+    jp GoTo
