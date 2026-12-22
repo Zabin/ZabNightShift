@@ -1,5 +1,5 @@
 {
- "rom_sha1": "d3688e2107cd344be5dc506b8ff40f4e1cdac1ef",
+ "rom_sha1": "8ba1828add822108f1f90579e75bb9c484d6f34f",
  "date": "2026-12-22",
  "sessions": {
   "survey": {
@@ -111,11 +111,11 @@
     "TRACKING PASS",
     "BEST SHIFT --",
     "SELECT: SOUND+MUSIC",
-    "GROUND STATION 9"
+    "START:SHIFT --:--"
    ],
    "ok": true,
    "minutes_played": 9.7,
-   "wall_seconds": 23,
+   "wall_seconds": 19,
    "rules_broken": [],
    "rules_broken_count": 0
   },
@@ -210,11 +210,11 @@
     "TRACKING PASS",
     "BEST SHIFT --",
     "SELECT: SOUND+MUSIC",
-    "GROUND STATION 9"
+    "START:SHIFT --:--"
    ],
    "ok": true,
    "minutes_played": 7.0,
-   "wall_seconds": 16,
+   "wall_seconds": 15,
    "rules_broken": [],
    "rules_broken_count": 0
   },
@@ -291,7 +291,7 @@
     "TRACKING PASS",
     "BEST SHIFT --",
     "SELECT: SOUND+MUSIC",
-    "GROUND STATION 9"
+    "START:SHIFT --:--"
    ],
    "ok": true,
    "minutes_played": 1.8,
@@ -378,7 +378,7 @@
     "TRACKING PASS",
     "BEST SHIFT --",
     "SELECT: SOUND+MUSIC",
-    "GROUND STATION 9"
+    "START:SHIFT --:--"
    ],
    "ok": true,
    "minutes_played": 1.3,
@@ -479,7 +479,7 @@
     "TRACKING PASS",
     "BEST SHIFT --",
     "SELECT: SOUND+MUSIC",
-    "GROUND STATION 9"
+    "START:SHIFT --:--"
    ],
    "ok": true,
    "minutes_played": 5.3,
@@ -551,11 +551,11 @@
     "TRACKING PASS",
     "BEST SHIFT 90%",
     "SELECT: SOUND+MUSIC",
-    "GROUND STATION 9"
+    "START:SHIFT --:--"
    ],
    "ok": true,
    "minutes_played": 5.0,
-   "wall_seconds": 11,
+   "wall_seconds": 13,
    "rules_broken": [],
    "rules_broken_count": 0
   },
@@ -642,15 +642,15 @@
     "FLEET PLOT",
     "FOUND 0/36",
     "RELAY NET",
-    "OFFLINE",
+    "LINKED 0/36",
     "HANGAR",
-    "OFFLINE",
+    "CLEARED 0/30",
     "NIGHT PATIENCE",
-    "OFFLINE",
+    "WON 0 OF 0",
     "DOCKING",
-    "OFFLINE",
+    "DOCKED 0/10",
     "SELECT: SOUND+MUSIC",
-    "GROUND STATION 9"
+    "START:SHIFT --:--"
    ],
    "ok": true,
    "minutes_played": 3.2,
@@ -732,15 +732,15 @@
     "FLEET PLOT",
     "FOUND 9/36",
     "RELAY NET",
-    "OFFLINE",
+    "LINKED 0/36",
     "HANGAR",
-    "OFFLINE",
+    "CLEARED 0/30",
     "NIGHT PATIENCE",
-    "OFFLINE",
+    "WON 0 OF 0",
     "DOCKING",
-    "OFFLINE",
+    "DOCKED 0/10",
     "SELECT: SOUND+MUSIC",
-    "GROUND STATION 9"
+    "START:SHIFT --:--"
    ],
    "ok": true,
    "minutes_played": 2.1,
@@ -748,11 +748,701 @@
    "rules_broken": [],
    "rules_broken_count": 0
   },
+  "relay": {
+   "networks": [
+    {
+     "pack": "LOCAL",
+     "network": 1,
+     "player": "quick",
+     "linked": true,
+     "minutes": 0.0,
+     "towers": 8
+    },
+    {
+     "pack": "LOCAL",
+     "network": 2,
+     "player": "slow and careless",
+     "linked": true,
+     "minutes": 0.1,
+     "towers": 8
+    },
+    {
+     "pack": "LOCAL",
+     "network": 3,
+     "player": "steady",
+     "linked": true,
+     "minutes": 0.1,
+     "towers": 8
+    },
+    {
+     "pack": "REGIONAL",
+     "network": 1,
+     "player": "quick",
+     "linked": true,
+     "minutes": 0.1,
+     "towers": 13
+    },
+    {
+     "pack": "REGIONAL",
+     "network": 2,
+     "player": "slow and careless",
+     "linked": true,
+     "minutes": 0.2,
+     "towers": 13
+    },
+    {
+     "pack": "REGIONAL",
+     "network": 3,
+     "player": "steady",
+     "linked": true,
+     "minutes": 0.1,
+     "towers": 13
+    },
+    {
+     "pack": "CONTINENTAL",
+     "network": 1,
+     "player": "quick",
+     "linked": true,
+     "minutes": 0.3,
+     "towers": 17
+    },
+    {
+     "pack": "CONTINENTAL",
+     "network": 2,
+     "player": "slow and careless",
+     "linked": true,
+     "minutes": 0.2,
+     "towers": 17
+    },
+    {
+     "pack": "CONTINENTAL",
+     "network": 3,
+     "player": "steady",
+     "linked": true,
+     "minutes": 0.2,
+     "towers": 17
+    }
+   ],
+   "linked_saved": 9,
+   "menu": [
+    "OPS FLOOR FLOOR 2/2",
+    "FREQUENCY PLAN",
+    "FILED 0/40",
+    "FLEET PLOT",
+    "FOUND 0/36",
+    "RELAY NET",
+    "LINKED 9/36",
+    "HANGAR",
+    "CLEARED 0/30",
+    "NIGHT PATIENCE",
+    "WON 0 OF 0",
+    "DOCKING",
+    "DOCKED 0/10",
+    "SELECT: SOUND+MUSIC",
+    "START:SHIFT --:--"
+   ],
+   "ok": true,
+   "minutes_played": 1.5,
+   "wall_seconds": 3,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "hangar": {
+   "levels": [
+    {
+     "pack": "DAY SHIFT",
+     "level": 1,
+     "player": "quick",
+     "cleared": true,
+     "par": 10,
+     "pushes": 10,
+     "moves": 32,
+     "minutes": 0.1
+    },
+    {
+     "pack": "DAY SHIFT",
+     "level": 2,
+     "player": "wanders and undoes",
+     "cleared": true,
+     "par": 12,
+     "pushes": 12,
+     "moves": 40,
+     "minutes": 0.2
+    },
+    {
+     "pack": "DAY SHIFT",
+     "level": 3,
+     "player": "steady",
+     "cleared": true,
+     "par": 12,
+     "pushes": 12,
+     "moves": 32,
+     "minutes": 0.1
+    },
+    {
+     "pack": "SWING SHIFT",
+     "level": 1,
+     "player": "quick",
+     "cleared": true,
+     "par": 16,
+     "pushes": 16,
+     "moves": 29,
+     "minutes": 0.1
+    },
+    {
+     "pack": "SWING SHIFT",
+     "level": 2,
+     "player": "wanders and undoes",
+     "cleared": true,
+     "par": 17,
+     "pushes": 17,
+     "moves": 38,
+     "minutes": 0.2
+    },
+    {
+     "pack": "SWING SHIFT",
+     "level": 3,
+     "player": "steady",
+     "cleared": true,
+     "par": 18,
+     "pushes": 18,
+     "moves": 44,
+     "minutes": 0.1
+    },
+    {
+     "pack": "GRAVEYARD",
+     "level": 1,
+     "player": "quick",
+     "cleared": true,
+     "par": 20,
+     "pushes": 20,
+     "moves": 55,
+     "minutes": 0.1
+    },
+    {
+     "pack": "GRAVEYARD",
+     "level": 2,
+     "player": "wanders and undoes",
+     "cleared": true,
+     "par": 22,
+     "pushes": 22,
+     "moves": 57,
+     "minutes": 0.2
+    },
+    {
+     "pack": "GRAVEYARD",
+     "level": 3,
+     "player": "steady",
+     "cleared": true,
+     "par": 22,
+     "pushes": 22,
+     "moves": 60,
+     "minutes": 0.2
+    }
+   ],
+   "cleared_saved": 9,
+   "menu": [
+    "OPS FLOOR FLOOR 2/2",
+    "FREQUENCY PLAN",
+    "FILED 0/40",
+    "FLEET PLOT",
+    "FOUND 0/36",
+    "RELAY NET",
+    "LINKED 0/36",
+    "HANGAR",
+    "CLEARED 9/30",
+    "NIGHT PATIENCE",
+    "WON 0 OF 0",
+    "DOCKING",
+    "DOCKED 0/10",
+    "SELECT: SOUND+MUSIC",
+    "START:SHIFT --:--"
+   ],
+   "ok": true,
+   "minutes_played": 1.5,
+   "wall_seconds": 44,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "patience": {
+   "deals": [
+    {
+     "deal": 1,
+     "player": "quick",
+     "won": true,
+     "rules_matched": true,
+     "moves": 80,
+     "minutes": 0.9
+    },
+    {
+     "deal": 2,
+     "player": "fidgety",
+     "won": true,
+     "rules_matched": true,
+     "moves": 57,
+     "minutes": 1.5
+    },
+    {
+     "deal": 3,
+     "player": "steady",
+     "won": true,
+     "rules_matched": true,
+     "moves": 53,
+     "minutes": 0.8
+    },
+    {
+     "deal": 4,
+     "player": "quick",
+     "won": true,
+     "rules_matched": true,
+     "moves": 64,
+     "minutes": 0.7
+    },
+    {
+     "deal": 5,
+     "player": "fidgety",
+     "won": true,
+     "rules_matched": true,
+     "moves": 84,
+     "minutes": 2.2
+    },
+    {
+     "deal": 6,
+     "player": "steady",
+     "won": true,
+     "rules_matched": true,
+     "moves": 72,
+     "minutes": 1.1
+    },
+    {
+     "deal": 22074,
+     "player": "quick",
+     "won": true,
+     "rules_matched": true,
+     "moves": 64,
+     "minutes": 0.7
+    },
+    {
+     "deal": 17514,
+     "player": "fidgety",
+     "won": true,
+     "rules_matched": true,
+     "moves": 83,
+     "minutes": 2.2
+    },
+    {
+     "deal": 29350,
+     "player": "steady",
+     "won": true,
+     "rules_matched": true,
+     "moves": 72,
+     "minutes": 1.1
+    },
+    {
+     "deal": 21723,
+     "player": "quick",
+     "won": true,
+     "rules_matched": true,
+     "moves": 49,
+     "minutes": 0.5
+    },
+    {
+     "deal": 20463,
+     "player": "fidgety",
+     "won": true,
+     "rules_matched": true,
+     "moves": 79,
+     "minutes": 2.1
+    },
+    {
+     "deal": 18112,
+     "player": "steady",
+     "won": true,
+     "rules_matched": true,
+     "moves": 60,
+     "minutes": 0.9
+    }
+   ],
+   "won_saved": 12,
+   "played_saved": 12,
+   "best_streak": 12,
+   "menu": [
+    "OPS FLOOR FLOOR 2/2",
+    "FREQUENCY PLAN",
+    "FILED 0/40",
+    "FLEET PLOT",
+    "FOUND 0/36",
+    "RELAY NET",
+    "LINKED 0/36",
+    "HANGAR",
+    "CLEARED 0/30",
+    "NIGHT PATIENCE",
+    "WON 12 OF 12",
+    "DOCKING",
+    "DOCKED 0/10",
+    "SELECT: SOUND+MUSIC",
+    "START:SHIFT --:--"
+   ],
+   "ok": true,
+   "minutes_played": 15.2,
+   "wall_seconds": 44,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "docking": {
+   "flights": [
+    {
+     "approach": "1 FIRST LIGHT",
+     "pilot": "quick (0 ms lag)",
+     "end": "docked",
+     "stars": 2,
+     "seconds": 3.0
+    },
+    {
+     "approach": "2 DRIFTING IN",
+     "pilot": "quick (0 ms lag)",
+     "end": "docked",
+     "stars": 3,
+     "seconds": 2.7
+    },
+    {
+     "approach": "3 TOP PORT",
+     "pilot": "quick (0 ms lag)",
+     "end": "docked",
+     "stars": 3,
+     "seconds": 4.3
+    },
+    {
+     "approach": "4 SCATTER",
+     "pilot": "quick (0 ms lag)",
+     "end": "docked",
+     "stars": 3,
+     "seconds": 4.0
+    },
+    {
+     "approach": "5 THE GAP",
+     "pilot": "quick (0 ms lag)",
+     "end": "docked",
+     "stars": 3,
+     "seconds": 5.0
+    },
+    {
+     "approach": "6 CROSSWIND",
+     "pilot": "quick (0 ms lag)",
+     "end": "docked",
+     "stars": 3,
+     "seconds": 4.0
+    },
+    {
+     "approach": "7 THE SLOT",
+     "pilot": "quick (0 ms lag)",
+     "end": "docked",
+     "stars": 3,
+     "seconds": 4.3
+    },
+    {
+     "approach": "8 SHORT TANKS",
+     "pilot": "quick (0 ms lag)",
+     "end": "docked",
+     "stars": 2,
+     "seconds": 3.8
+    },
+    {
+     "approach": "9 UNDERTOW",
+     "pilot": "quick (0 ms lag)",
+     "end": "docked",
+     "stars": 3,
+     "seconds": 3.9
+    },
+    {
+     "approach": "10 LONG WAY HOME",
+     "pilot": "quick (0 ms lag)",
+     "end": "docked",
+     "stars": 3,
+     "seconds": 10.8
+    },
+    {
+     "approach": "1 FIRST LIGHT",
+     "pilot": "average (133 ms lag)",
+     "end": "docked",
+     "stars": 1,
+     "seconds": 3.0
+    },
+    {
+     "approach": "2 DRIFTING IN",
+     "pilot": "average (133 ms lag)",
+     "end": "docked",
+     "stars": 1,
+     "seconds": 2.8
+    },
+    {
+     "approach": "3 TOP PORT",
+     "pilot": "average (133 ms lag)",
+     "end": "docked",
+     "stars": 1,
+     "seconds": 4.0
+    },
+    {
+     "approach": "4 SCATTER",
+     "pilot": "average (133 ms lag)",
+     "end": "docked",
+     "stars": 1,
+     "seconds": 3.8
+    },
+    {
+     "approach": "5 THE GAP",
+     "pilot": "average (133 ms lag)",
+     "end": "docked",
+     "stars": 1,
+     "seconds": 4.5
+    },
+    {
+     "approach": "6 CROSSWIND",
+     "pilot": "average (133 ms lag)",
+     "end": "docked",
+     "stars": 1,
+     "seconds": 3.7
+    },
+    {
+     "approach": "7 THE SLOT",
+     "pilot": "average (133 ms lag)",
+     "end": "docked",
+     "stars": 1,
+     "seconds": 4.0
+    },
+    {
+     "approach": "8 SHORT TANKS",
+     "pilot": "average (133 ms lag)",
+     "end": "crashed",
+     "stars": 0,
+     "seconds": 3.6
+    },
+    {
+     "approach": "9 UNDERTOW",
+     "pilot": "average (133 ms lag)",
+     "end": "docked",
+     "stars": 2,
+     "seconds": 3.5
+    },
+    {
+     "approach": "10 LONG WAY HOME",
+     "pilot": "average (133 ms lag)",
+     "end": "docked",
+     "stars": 1,
+     "seconds": 10.0
+    },
+    {
+     "approach": "1 FIRST LIGHT",
+     "pilot": "slow (267 ms lag)",
+     "end": "docked",
+     "stars": 1,
+     "seconds": 2.9
+    },
+    {
+     "approach": "2 DRIFTING IN",
+     "pilot": "slow (267 ms lag)",
+     "end": "crashed",
+     "stars": 0,
+     "seconds": 3.0
+    },
+    {
+     "approach": "3 TOP PORT",
+     "pilot": "slow (267 ms lag)",
+     "end": "drifted",
+     "stars": 0,
+     "seconds": 10.4
+    },
+    {
+     "approach": "4 SCATTER",
+     "pilot": "slow (267 ms lag)",
+     "end": "docked",
+     "stars": 2,
+     "seconds": 2.5
+    },
+    {
+     "approach": "5 THE GAP",
+     "pilot": "slow (267 ms lag)",
+     "end": "docked",
+     "stars": 1,
+     "seconds": 3.3
+    },
+    {
+     "approach": "6 CROSSWIND",
+     "pilot": "slow (267 ms lag)",
+     "end": "docked",
+     "stars": 2,
+     "seconds": 2.5
+    },
+    {
+     "approach": "7 THE SLOT",
+     "pilot": "slow (267 ms lag)",
+     "end": "crashed",
+     "stars": 0,
+     "seconds": 2.0
+    },
+    {
+     "approach": "8 SHORT TANKS",
+     "pilot": "slow (267 ms lag)",
+     "end": "drifted",
+     "stars": 0,
+     "seconds": 7.7
+    },
+    {
+     "approach": "9 UNDERTOW",
+     "pilot": "slow (267 ms lag)",
+     "end": "too fast",
+     "stars": 0,
+     "seconds": 2.6
+    },
+    {
+     "approach": "10 LONG WAY HOME",
+     "pilot": "slow (267 ms lag)",
+     "end": "crashed",
+     "stars": 0,
+     "seconds": 2.2
+    }
+   ],
+   "docked_saved": 10,
+   "menu": [
+    "OPS FLOOR FLOOR 2/2",
+    "FREQUENCY PLAN",
+    "FILED 0/40",
+    "FLEET PLOT",
+    "FOUND 0/36",
+    "RELAY NET",
+    "LINKED 0/36",
+    "HANGAR",
+    "CLEARED 0/30",
+    "NIGHT PATIENCE",
+    "WON 0 OF 0",
+    "DOCKING",
+    "DOCKED 10/10",
+    "SELECT: SOUND+MUSIC",
+    "START:SHIFT --:--"
+   ],
+   "ok": true,
+   "minutes_played": 3.4,
+   "wall_seconds": 9,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
+  "shift": {
+   "shifts": [
+    {
+     "shift": 1,
+     "steps": [
+      {
+       "console": "survey",
+       "task": 12,
+       "done": true,
+       "seconds": 29.3
+      },
+      {
+       "console": "frequency",
+       "task": 0,
+       "done": true,
+       "seconds": 10.7
+      },
+      {
+       "console": "fleet",
+       "task": 0,
+       "done": true,
+       "seconds": 2.9
+      },
+      {
+       "console": "relay",
+       "task": 0,
+       "done": true,
+       "seconds": 2.4
+      },
+      {
+       "console": "hangar",
+       "task": 0,
+       "done": true,
+       "seconds": 3.4
+      },
+      {
+       "console": "docking",
+       "task": 0,
+       "done": true,
+       "seconds": 3.0
+      }
+     ],
+     "minutes": "0:57",
+     "best": true
+    },
+    {
+     "shift": 2,
+     "steps": [
+      {
+       "console": "survey",
+       "task": 15,
+       "done": true,
+       "seconds": 35.4
+      },
+      {
+       "console": "frequency",
+       "task": 5,
+       "done": true,
+       "seconds": 9.8
+      },
+      {
+       "console": "fleet",
+       "task": 5,
+       "done": true,
+       "seconds": 2.8
+      },
+      {
+       "console": "relay",
+       "task": 7,
+       "done": true,
+       "seconds": 3.1
+      },
+      {
+       "console": "hangar",
+       "task": 3,
+       "done": true,
+       "seconds": 3.3
+      },
+      {
+       "console": "docking",
+       "task": 1,
+       "done": true,
+       "seconds": 2.7
+      }
+     ],
+     "minutes": "1:02",
+     "best": false
+    }
+   ],
+   "shifts_saved": 2,
+   "menu": [
+    "OPS FLOOR FLOOR 1/2",
+    "SKY SURVEY",
+    "SOLVED 2/48",
+    "DEBRIS SWEEP",
+    "CLEARED 0",
+    "UPLINK",
+    "NETWORKS 0",
+    "DECRYPT",
+    "BROKEN 0",
+    "SPECTRUM",
+    "WINS 0",
+    "TRACKING PASS",
+    "BEST SHIFT --",
+    "SELECT: SOUND+MUSIC",
+    "SHIFT 01:02"
+   ],
+   "ok": true,
+   "minutes_played": 2.2,
+   "wall_seconds": 4,
+   "rules_broken": [],
+   "rules_broken_count": 0
+  },
   "masher": {
    "minutes": 6,
    "consoles_reached": [
-    "decrypt",
-    "fleet",
+    "relay",
     "spectrum",
     "survey",
     "sweep",
@@ -760,7 +1450,7 @@
    ],
    "ok": true,
    "minutes_played": 6.0,
-   "wall_seconds": 14,
+   "wall_seconds": 15,
    "rules_broken": [],
    "rules_broken_count": 0
   }

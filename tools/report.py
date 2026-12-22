@@ -161,10 +161,13 @@ def main():
             played_ = c.get('sizes_or_levels_played', c.get('phases_seen', []))
             lines.append(f"| {NAMES.get(con, con)} | {c.get('cells', 0)} | {', '.join(c.get('screens', []))} | "
                          f"{', '.join(map(str, played_))} | {'; '.join(seen)} |")
-        not_yet = [NAMES[k] for k in NAMES if k not in cov.get('consoles_opened', []) and k != 'masher'
+        not_yet = [NAMES[k] for k in NAMES if k not in cov.get('consoles_opened', []) and k not in ('masher', 'shift')
                    and k in ses]
         if not_yet:
             lines += ['', f"Not explored in this run (built after it): {', '.join(not_yet)}."]
+        if 'shift' in ses:
+            lines += ['', 'Full Shift runs the consoles above one after another; the bots play it '
+                      '(see the table at the top), and the explorer can start it from the menu.']
         for b in exp['broken']:
             lines.append(f"- `{b['rule']}`: {b.get('detail', '')} (replay `{os.path.basename(b['path'])}`)")
     lines += ['', '## Rules checked on every frame', '']

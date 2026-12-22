@@ -1,0 +1,560 @@
+{
+ "game": "nightshift",
+ "rom_sha1": "8ba1828add822108f1f90579e75bb9c484d6f34f",
+ "minutes_wall": 15.0,
+ "minutes_played": 389.5,
+ "bursts": 777,
+ "cells": 573,
+ "coverage": {
+  "screens": [
+   "GAME",
+   "MENU",
+   "TITLE"
+  ],
+  "consoles_opened": [
+   "decrypt",
+   "docking",
+   "fleet",
+   "frequency",
+   "hangar",
+   "patience",
+   "relay",
+   "spectrum",
+   "survey",
+   "sweep",
+   "tracking",
+   "uplink"
+  ],
+  "menu_lines_seen": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "sound_options_seen": [
+   0,
+   2,
+   3
+  ],
+  "pictures_solved_bucket": 1,
+  "decrypt": {
+   "cells": 10,
+   "screens": [
+    "code",
+    "setup"
+   ],
+   "sizes_or_levels_played": [
+    0,
+    1
+   ],
+   "progress_quarters_seen": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "end_states_seen": [
+    1
+   ],
+   "paused": true
+  },
+  "docking": {
+   "cells": 200,
+   "screens": [
+    "flight",
+    "list"
+   ],
+   "sizes_or_levels_played": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "progress_quarters_seen": [
+    0,
+    1,
+    2,
+    3,
+    6
+   ],
+   "end_states_seen": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "paused": true
+  },
+  "fleet": {
+   "cells": 43,
+   "screens": [
+    "board",
+    "list"
+   ],
+   "sizes_or_levels_played": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8
+   ],
+   "progress_quarters_seen": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "end_states_seen": [
+    1
+   ],
+   "paused": true
+  },
+  "frequency": {
+   "cells": 45,
+   "screens": [
+    "board",
+    "list"
+   ],
+   "sizes_or_levels_played": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    9
+   ],
+   "progress_quarters_seen": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "end_states_seen": [
+    1
+   ],
+   "paused": true
+  },
+  "hangar": {
+   "cells": 25,
+   "screens": [
+    "board",
+    "list"
+   ],
+   "sizes_or_levels_played": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    6
+   ],
+   "progress_quarters_seen": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "end_states_seen": [
+    1
+   ],
+   "paused": true
+  },
+  "patience": {
+   "cells": 65,
+   "screens": [
+    "list",
+    "table"
+   ],
+   "sizes_or_levels_played": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8
+   ],
+   "progress_quarters_seen": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "end_states_seen": [
+    1
+   ],
+   "paused": true
+  },
+  "relay": {
+   "cells": 18,
+   "screens": [
+    "board",
+    "list"
+   ],
+   "sizes_or_levels_played": [
+    0,
+    1,
+    2,
+    3,
+    5
+   ],
+   "progress_quarters_seen": [
+    0,
+    1,
+    2
+   ],
+   "end_states_seen": [
+    1
+   ],
+   "paused": true
+  },
+  "spectrum": {
+   "cells": 14,
+   "screens": [
+    "board",
+    "setup"
+   ],
+   "sizes_or_levels_played": [
+    0,
+    1,
+    2
+   ],
+   "progress_quarters_seen": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "end_states_seen": [],
+   "paused": true
+  },
+  "survey": {
+   "cells": 34,
+   "screens": [
+    "board",
+    "list"
+   ],
+   "sizes_or_levels_played": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    7
+   ],
+   "progress_quarters_seen": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "end_states_seen": [
+    1,
+    2
+   ],
+   "paused": true
+  },
+  "sweep": {
+   "cells": 38,
+   "screens": [
+    "field",
+    "setup"
+   ],
+   "sizes_or_levels_played": [
+    0,
+    1,
+    2
+   ],
+   "progress_quarters_seen": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "end_states_seen": [
+    1,
+    2
+   ],
+   "paused": true
+  },
+  "tracking": {
+   "cells": 21,
+   "screens": [
+    "shift"
+   ],
+   "phases_seen": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "passes_reached": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "overheated": false
+  },
+  "uplink": {
+   "cells": 20,
+   "screens": [
+    "net",
+    "setup"
+   ],
+   "sizes_or_levels_played": [
+    0,
+    1,
+    2
+   ],
+   "progress_quarters_seen": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "end_states_seen": [
+    1
+   ],
+   "paused": true
+  }
+ },
+ "deepest": [
+  [
+   "GAME",
+   "frequency",
+   "board",
+   8,
+   4,
+   1,
+   false,
+   0
+  ],
+  [
+   "GAME",
+   "docking",
+   "flight",
+   3,
+   6,
+   3,
+   3,
+   4,
+   false,
+   0
+  ],
+  [
+   "GAME",
+   "frequency",
+   "board",
+   8,
+   3,
+   0,
+   false,
+   0
+  ],
+  [
+   "GAME",
+   "docking",
+   "flight",
+   3,
+   6,
+   2,
+   3,
+   4,
+   false,
+   0
+  ],
+  [
+   "GAME",
+   "frequency",
+   "board",
+   8,
+   3,
+   0,
+   true,
+   0
+  ]
+ ],
+ "broken": [],
+ "timeline": [
+  [
+   28,
+   103,
+   41098
+  ],
+  [
+   63,
+   142,
+   87190
+  ],
+  [
+   101,
+   169,
+   139560
+  ],
+  [
+   136,
+   206,
+   182637
+  ],
+  [
+   171,
+   224,
+   229151
+  ],
+  [
+   204,
+   246,
+   277136
+  ],
+  [
+   230,
+   261,
+   322244
+  ],
+  [
+   263,
+   269,
+   363798
+  ],
+  [
+   296,
+   296,
+   411364
+  ],
+  [
+   330,
+   313,
+   457537
+  ],
+  [
+   370,
+   339,
+   515527
+  ],
+  [
+   395,
+   363,
+   557802
+  ],
+  [
+   412,
+   392,
+   589821
+  ],
+  [
+   443,
+   409,
+   632706
+  ],
+  [
+   467,
+   420,
+   677084
+  ],
+  [
+   497,
+   432,
+   719095
+  ],
+  [
+   516,
+   440,
+   749736
+  ],
+  [
+   546,
+   455,
+   797107
+  ],
+  [
+   574,
+   468,
+   839063
+  ],
+  [
+   599,
+   482,
+   883252
+  ],
+  [
+   627,
+   488,
+   929633
+  ],
+  [
+   654,
+   499,
+   976570
+  ],
+  [
+   683,
+   507,
+   1027817
+  ],
+  [
+   712,
+   514,
+   1078241
+  ],
+  [
+   736,
+   520,
+   1122651
+  ],
+  [
+   758,
+   530,
+   1169727
+  ],
+  [
+   780,
+   536,
+   1210231
+  ],
+  [
+   807,
+   542,
+   1251832
+  ],
+  [
+   837,
+   545,
+   1299652
+  ],
+  [
+   864,
+   556,
+   1344766
+  ],
+  [
+   899,
+   570,
+   1398237
+  ]
+ ]
+}
