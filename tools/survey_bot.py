@@ -98,9 +98,11 @@ def solve(g, bot, limit_frames=60 * 60 * 30):
     rows, cols = read_clues(g)
     W, H = len(cols), len(rows)
     order = [('r', i) for i in range(H)] + [('c', i) for i in range(W)]
+    empties = set()             # cells it knows are empty but does not mark (cross=False)
     while not g['wSvDone'] and g.frames - start < limit_frames:
         cells = g.bytes('wSvCell', W * H)
-        know = [[{1: 1, 2: 0}.get(cells[y * W + x], -1) for x in range(W)] for y in range(H)]
+        know = [[0 if (x, y) in empties else {1: 1, 2: 0}.get(cells[y * W + x], -1)
+                 for x in range(W)] for y in range(H)]
         progress = False
         for kind, i in order:
             line = know[i] if kind == 'r' else [know[y][i] for y in range(H)]
@@ -113,6 +115,8 @@ def solve(g, bot, limit_frames=60 * 60 * 30):
                 x, y = (j, i) if kind == 'r' else (i, j)
                 if v == 0 and not bot.cross:
                     know[y][x] = 0
+                    empties.add((x, y))
+                    progress = True
                     continue
                 if v == 1 and bot.careless and bot.rng.random() < bot.careless:
                     # fill a wrong cell nearby first, notice, undo it

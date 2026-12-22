@@ -112,7 +112,7 @@ def build(defs):
                      ('TxtDsHelp3', 'ITS NEIGHBOURS'),
                      ('TxtDsPause1', 'PAUSED  A:RESUME    '), ('TxtDsPause2', 'SEL:RESTART B:QUIT  '),
                      ('TxtDsLost1', 'COLLISION!          '), ('TxtDsWon1', 'SECTOR CLEAR        '),
-                     ('TxtDsEnd2', 'A:AGAIN  B:BACK     '), ('TxtDsNewBest', 'BEST!'),
+                     ('TxtDsEnd2', 'A:AGAIN B:BACK      '), ('TxtDsNewBest', 'BEST!'),
                      ('TxtDsClears', 'CLEARED '), ('TxtBlank20Ds', '                    '), ('TxtDsSel', 'A:START  B:MENU')):
         lines += [f'{label}:', f'    db "{s}", 0']
     defs['DS_SIZES'] = len(SIZES)

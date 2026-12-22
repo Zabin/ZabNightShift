@@ -1,0 +1,39 @@
+# Night Shift
+
+A Game Boy Color cartridge of six puzzle and reflex consoles on the night shift
+at a satellite ground station. Original game, original art and puzzles.
+Game Boy Color only (an original Game Boy shows a message), MBC5 with a
+battery save, 256 KB.
+
+`NightShift.gbc` is the ROM. It runs in any GBC emulator (mGBA, SameBoy,
+Gambatte, Emulicious) or on a flash cart.
+
+## The consoles
+
+| Console | What it is | Controls |
+|---|---|---|
+| **Sky Survey** | Picture logic: number clues tell how many filled cells run in each row and column. 48 pictures in three packs: Training (5x5), Survey (10x10), Deep Field (12x12). Every puzzle is proven to have one answer that line logic alone can reach. | A fill, B mark X (hold either and move to paint a line), Start pause (resume, restart, clear X, quit; quitting keeps the grid), Select on the list changes pack |
+| **Debris Sweep** | Clear a sector without hitting debris; numbers count debris next door. Three sizes, first reveal is always safe. | A reveal (on a number: clear its neighbours once enough flags are down), B flag, Start pause |
+| **Uplink** | Turn cable tiles until every terminal links back to the dish. A new network is generated each time. Three sizes. | A turn, B turn back, Start pause |
+| **Decrypt** | Break a 4-symbol code in 10 tries. Solid pegs: right symbol, right place. Hollow: right symbol, wrong place. Standard (no repeats) or Hard (repeats). | Left/right slot, up/down symbol, A send, B clear, Start pause |
+| **Spectrum** | Flipping-disc strategy on an 8x8 board against the station computer: Cadet, Officer, Commander. | D-pad, A place, B show your legal moves, Start pause |
+| **Tracking Pass** | Keep the antenna on a satellite through five passes of a shift. The tracks come from orbit geometry. | D-pad slews, hold A to slew faster (it heats up), A between passes |
+
+On the ops menu: up/down picks a console, A opens it, Select cycles
+sound and music / sound only / silent, B goes back to the title.
+Progress saves by itself: pictures solved and best times, fields cleared,
+networks linked, codes broken, your record against each computer level and
+your best tracking shift.
+
+## Build and test
+
+Needs Python 3 and `pip install pyboy pillow` (pyboy for the tests only).
+
+    python3 tools/build.py                  # NightShift.gbc and NightShift.sym.json
+    python3 tools/nonogram.py               # proves every puzzle has one answer
+    python3 tests/test_game.py              # 16 tests in a headless Game Boy Color
+    python3 tools/playbot.py --out DIR      # bots play every console, results.json
+    python3 tools/explore.py --minutes 30   # save-state explorer with per-frame checks
+
+The assembler (`tools/asm.py`) is a small RGBDS-subset assembler in Python,
+so no toolchain is needed. See CLAUDE.md for how the code is laid out.

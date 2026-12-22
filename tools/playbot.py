@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""Playtest every console with player bots, from a fresh power-on each time.
+
+Each session boots the ROM with no save, goes through the title and the ops
+menu with button presses like a person, picks sizes and levels on the set-up
+screens with the d-pad, and plays with the console's bot (personas differ in
+speed and care). Every frame goes through the explorer's checks
+(tools/explore.py), and a broken rule is saved as a replay. The results, the
+menu's status lines and a screenshot of each console go to the --out folder,
+with results.json.
+
+    python3 tools/playbot.py --out DIR            # every console
+    python3 tools/playbot.py --only sweep,decrypt
+
+Needs: pip install pyboy
+"""
+import argparse
+import json
+import os
+import random
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import explore as ex                       # noqa: E402
+
+STATE = ex.STATE
+
+
+class Run:
+    """A fresh boot with the checks on every frame; broken rules are kept,
+    the first of each kind saved as a replay, and play goes on."""
+
+    def __init__(self, name, out):
+        self.name, self.out = name, out
+        self.mc = ex.Machine(ex.ROM)
+        self.checks = ex.Checks(self.mc)
+        self.broken = []
+        self.seen = set()
+
+    def after_frame(self, out_dir):
+        b = self.checks.frame()
+        if not b:
+            return
+        key = (b['rule'], b.get('where'))
+        self.broken.append(b)
+        if key not in self.seen:
+            self.seen.add(key)
+            path = os.path.join(self.out, f"{self.name}-{b['rule']}-{len(self.seen)}.json")
+            ex.save_replay(path, ex, bytes(self.mc.masks), self.mc.pokes, b, note='found by tools/playbot.py')
+            b['replay'] = path
+        print(f"   broke {b['rule']} at frame {b['frame']}: {b['detail']}")
+
+    def stop(self):
+        self.mc.stop()
+
+
+class Player(ex.BotView):
+    """harness.Game's calls on a recorded, checked Machine."""
+
+    def __init__(self, run):
+        self.ex = run
+        super().__init__(run, run.out, end=1 << 40)
+        self.tick(90)                   # power-on, like harness.Game
+
+    def tick(self, n=1):
+        for _ in range(n):
+            self.mc.step(render=self.ex.checks.wants_screen(self.mc.frame))
+            self.ex.after_frame(self.out)
+
+    def wait_state(self, st, limit=600):
+        for _ in range(limit):
+            if self.state == STATE[st]:
+                return True
+            self.tick()
+        return self.state == STATE[st]
+
+    def wait(self, cond, limit=600):
+        for _ in range(limit):
+            if cond():
+                return True
+            self.tick()
+        return cond()
+
+    def settle(self, limit=120):
+        for _ in range(limit):
+            if self.state not in (STATE['FADEOUT'], STATE['FADEIN']):
+                return True
+            self.tick()
+        return False
+
+    def to_menu(self):
+        self.wait_state('TITLE', 300)
+        self.tick(30)
+        self.press('start')
+        return self.wait_state('MENU', 200) and self.settle()
+
+    def open_console(self, n):
+        self.settle()
+        for _ in range(12):
+            if self['wMenuSel'] == n:
+                break
+            self.press('down', 2, 4)
+        assert self.state == STATE['MENU'] and self['wMenuSel'] == n, 'could not reach the console'
+        self.press('a')
+        self.wait_state('GAME', 200)
+        self.settle()
+        self.tick(10)
+
+    def choose(self, var, want, limit=10):
+        """Up/down on a set-up screen until the variable reads want."""
+        for _ in range(limit):
+            if self[var] == want:
+                return True
+            self.press('down', 2, 4)
+        return self[var] == want
+
+    def quit_round(self):
+        """Start pauses a round in play; B on the pause bar quits to set-up."""
+        self.press('start', 3, 10)
+        self.press('b', 3, 10)
+        self.settle()
+        self.tick(20)
+
+    def back_to_menu(self):
+        for _ in range(6):
+            if self.state == STATE['MENU']:
+                break
+            self.press('b', 3, 10)
+            self.settle()
+        self.wait_state('MENU', 200)
+        self.settle()
+        self.tick(20)
+
+    def screen(self, path):
+        self.pb.screen.image.save(path)
+
+    def secs(self, frames):
+        return round(frames / 60, 1)
+
+
+def menu_status(p):
+    """The six status lines as the menu shows them (text tiles are ASCII - 32)."""
+    base, attr = p.SYMS['wMapT'], p.SYMS['wMapA']
+    lines = []
+    for y in range(18):
+        row = ''.join(chr(p.m[base + y * 32 + x] + 32)
+                      if p.m[attr + y * 32 + x] & 8 and p.m[base + y * 32 + x] < 64 else ' '
+                      for x in range(20))
+        lines.append(row.rstrip())
+    return [ln.strip() for ln in lines if ln.strip()]
+
+
+# ---------------------------------------------------------------- sessions
+
+def survey(p, res):
+    import puzzles
+    import survey_bot
+    p.open_console(0)
+    personas = [('quick and careful', dict(think=(2, 4))),
+                ('slow and careless', dict(think=(10, 30), careless=0.12, seed=3)),
+                ('fills only, no X marks', dict(think=(4, 8), cross=False, seed=5))]
+    plan = [(0, 4, 0), (1, 3, 1), (2, 2, 2)]        # pack, puzzles, persona
+    res['puzzles'] = []
+    for pack, count, who in plan:
+        while p['wSvPack'] != pack:
+            p.press('select', 2, 6)
+            p.tick(4)
+            p.settle()                  # a new pack fades in
+        p.tick(10)
+        p.press('a')
+        p.settle()
+        for k in range(count):
+            p.tick(6)                   # the board fades in (a swap: fade out, enter, fade in)
+            p.settle()
+            assert p.wait(lambda: p.state == STATE['GAME'] and p['wSvMode'] == 1 and p['wSvDone'] == 0, 300), \
+                'the puzzle did not open'
+            p.settle()
+            p.tick(10)
+            name, kw = personas[who]
+            bot = survey_bot.Bot(**kw)
+            puz = p['wSvPuz']
+            t0 = p.frames
+            got = survey_bot.solve(p, bot)
+            p.wait(lambda: p['wSvDone'] == 2, 400)
+            res['puzzles'].append({
+                'puzzle': puzzles.PUZZLES[puz].name, 'size': f"{p.at('wSvRec', ex.DEFS['PZ_W'])}x"
+                f"{p.at('wSvRec', ex.DEFS['PZ_H'])}", 'player': name,
+                'solved': p['wSvDone'] == 2 and got is not None,
+                'minutes': round((p.frames - t0) / 3600, 1), 'presses': bot.presses,
+                'wrong_fills_fixed': bot.mistakes, 'best_time_saved_s': p.word('wBest', 2 * puz)})
+            if k == 0 and pack == 1:
+                p.screen(os.path.join(p.out, 'survey-solved.png'))
+            p.press('a' if k < count - 1 else 'b')
+            p.settle()
+            p.tick(20)
+        p.wait(lambda: p['wSvMode'] == 0, 300)
+        p.tick(10)
+    p.tick(30)
+    p.screen(os.path.join(p.out, 'survey-list.png'))
+    res['pictures_solved_in_save'] = sum(p.bytes('wSolved', 48))
+
+
+def sweep(p, res):
+    import sweep_bot
+    p.open_console(1)
+    res['fields'] = []
+    for size in (0, 1, 2):
+        p.choose('wDsSize', size)
+        for k in range(4):
+            p.press('a')
+            p.settle()
+            p.tick(10)
+            end, frames, guesses = sweep_bot.play(p, random.Random(size * 10 + k), think=2)
+            res['fields'].append({'size': f"{p['wDsW']}x{p['wDsH']}, {p['wDsMines']} debris",
+                                  'result': end, 'guesses': guesses, 'minutes': round(frames / 3600, 1)})
+            if size == 1 and k == 0:
+                p.tick(30)
+                p.screen(os.path.join(p.out, 'sweep.png'))
+            p.press('b')
+            p.settle()
+    res['clears_saved'] = p.word('wScores', 0)
+
+
+def uplink(p, res):
+    import uplink_bot
+    p.open_console(2)
+    res['networks'] = []
+    for size in (0, 1, 2):
+        p.choose('wUlSize', size)
+        p.press('a')
+        p.settle()
+        p.tick(10)
+        for k in range(3):
+            frames = uplink_bot.play(p, think=3)
+            res['networks'].append({'size': f"{p['wUlW']}x{p['wUlH']}", 'linked': frames is not None,
+                                    'moves': p.word('wUlMoves'), 'minutes': round((frames or 0) / 3600, 1)})
+            if size == 1 and k == 0:
+                p.tick(30)
+                p.screen(os.path.join(p.out, 'uplink.png'))
+            p.press('a')
+            p.tick(10)
+        p.quit_round()
+    res['networks_saved'] = p.word('wScores', 8)
+
+
+def decrypt(p, res):
+    import decrypt_bot
+    p.open_console(3)
+    res['codes'] = []
+    for hard in (0, 1):
+        p.choose('wDcHard', hard)
+        p.press('a')
+        p.settle()
+        p.tick(10)
+        for k in range(6):
+            end, tries = decrypt_bot.play(p, random.Random(100 + 7 * hard + k), think=3)
+            res['codes'].append({'mode': 'hard (repeats)' if hard else 'standard', 'result': end, 'tries': tries})
+            if hard and k == 0:
+                p.tick(30)
+                p.screen(os.path.join(p.out, 'decrypt.png'))
+            p.press('a')
+            p.tick(10)
+        p.quit_round()
+    res['codes_broken_saved'] = p.word('wScores', 16)
+
+
+def spectrum(p, res):
+    import spectrum_bot
+    p.open_console(4)
+    res['games'] = []
+    for lv, lname in enumerate(('Cadet', 'Officer', 'Commander')):
+        for style in ('random', 'greedy', 'corners'):
+            p.choose('wSpLevel', lv)
+            p.press('a')
+            p.settle()
+            p.tick(10)
+            t0 = p.frames
+            r = spectrum_bot.play(p, style, random.Random(lv * 3 + len(style)))
+            res['games'].append({'computer': lname, 'player': style,
+                                 'score (player-computer)': f'{r[0]}-{r[1]}' if r else 'did not end',
+                                 'result': ('win' if r[0] > r[1] else 'loss' if r[0] < r[1] else 'draw') if r else None,
+                                 'minutes': round((p.frames - t0) / 3600, 1)})
+            if lv == 2 and style == 'corners':
+                p.tick(30)
+                p.screen(os.path.join(p.out, 'spectrum.png'))
+            p.press('b')
+            p.settle()
+    res['record_saved'] = {'wins': p.bytes('wScores', 3, 20), 'losses': p.bytes('wScores', 3, 23)}
+
+
+def tracking(p, res):
+    import tracking_bot
+    p.open_console(5)
+    res['shifts'] = []
+    for lag, dead, boost in ((6, 1, 14), (12, 2, 14), (20, 3, 20), (30, 4, 24)):
+        pcts, shift = tracking_bot.play_shift(p, lag=lag, dead=dead, boost_at=boost)
+        res['shifts'].append({'reaction_ms': round(lag * 1000 / 60), 'passes_pct': pcts, 'shift_pct': shift})
+        if lag == 12:
+            p.screen(os.path.join(p.out, 'tracking.png'))
+        p.press('a')
+        p.tick(10)
+    res['best_saved_pct'] = p.at('wScores', 26)
+    res['shifts_saved'] = p.word('wScores', 27)
+
+
+def masher(p, res):
+    pol = ex.Policy(random.Random(42))
+    pol.kind = 'masher'
+    minutes = 6
+    seen = set()
+    for _ in range(minutes * 3600):
+        p.mc.set(pol.next(p.mc))
+        p.tick()
+        if p.state == STATE['GAME']:
+            seen.add(ex.console(p.mc))
+    p.let_go()
+    res['minutes'] = minutes
+    res['consoles_reached'] = sorted(seen)
+
+
+SESSIONS = [('survey', survey), ('sweep', sweep), ('uplink', uplink), ('decrypt', decrypt),
+            ('spectrum', spectrum), ('tracking', tracking), ('masher', masher)]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--out', default='playtest')
+    ap.add_argument('--only', default='')
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    only = [s for s in a.only.split(',') if s]
+    results = {'rom_sha1': ex.sha1(ex.ROM), 'sessions': {}}
+    for name, fn in SESSIONS:
+        if only and name not in only:
+            continue
+        print(f'== {name}')
+        t0 = time.time()
+        run = Run(name, a.out)
+        p = Player(run)
+        res = {}
+        try:
+            p.to_menu()
+            fn(p, res)
+            if name != 'masher':
+                p.back_to_menu()
+                res['menu'] = menu_status(p)
+                if name == 'tracking':
+                    p.screen(os.path.join(a.out, 'menu.png'))
+            res['ok'] = True
+        except Exception as e:                  # a bot that cannot go on is a finding too
+            import traceback
+            traceback.print_exc()
+            res['ok'] = False
+            res['error'] = f'{type(e).__name__}: {e}'
+        res['minutes_played'] = round(p.frames / 3600, 1)
+        res['wall_seconds'] = round(time.time() - t0)
+        res['rules_broken'] = [{k: v for k, v in b.items()} for b in run.broken[:20]]
+        res['rules_broken_count'] = len(run.broken)
+        run.stop()
+        results['sessions'][name] = res
+        print(json.dumps({k: v for k, v in res.items() if k not in ('menu',)}, indent=1)[:3000])
+        json.dump(results, open(os.path.join(a.out, 'results.json'), 'w'), indent=1)
+
+
+if __name__ == '__main__':
+    main()
