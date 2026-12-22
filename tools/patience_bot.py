@@ -53,6 +53,20 @@ def read_screen(g):
     return cols, racks, stacks
 
 
+def settled(g, limit=30):
+    """The table once it stays the same for two frames running: redrawing
+    it can take the game more than one frame, and the emulator can stop in
+    the middle of that."""
+    a = read_screen(g)
+    for _ in range(limit):
+        g.tick()
+        b = read_screen(g)
+        if a == b:
+            return b
+        a = b
+    return a
+
+
 def visible(st):
     """What the screen shows of a solver state."""
     cols = []
@@ -98,7 +112,7 @@ def play_move(g, st, mv, think=1):
 
 
 def start_state(g):
-    cols, racks, stacks = read_screen(g)
+    cols, racks, stacks = settled(g)
     st = pt.State(cols, racks, stacks)
     return st
 
@@ -108,7 +122,7 @@ def solve(g, think=1, fidget=0.0, rng=None, budget=60000):
     the solver found no line, or -1 if the table stopped matching the rules
     (the cartridge moved or sent up cards differently from the solver)."""
     rng = rng or random.Random(1)
-    cols, racks, stacks = read_screen(g)
+    cols, racks, stacks = settled(g)
     if any(None in c for c in cols):
         return None
     st = pt.State(cols, racks, stacks)
@@ -124,8 +138,11 @@ def solve(g, think=1, fidget=0.0, rng=None, budget=60000):
         play_move(g, st, mv, think)
         st.move(*mv)
         made += 1
-        if read_screen(g) != visible(st):
-            return -1
+        if settled(g) != visible(st):
+            g.tick(10)                  # (look again once the table has surely been redrawn)
+            if settled(g) != visible(st):
+                g.pt_debug = {'move': mv, 'made': made, 'screen': read_screen(g), 'model': visible(st)}
+                return -1
     g.tick(10)
     return made if g['wPtDone'] else None
 

@@ -146,6 +146,12 @@ FlEnter:
     ld [wFlInit], a
     ld a, $FF
     ld [wFlResPuz], a
+    call ShiftPuz               ; a Full Shift: straight to its task
+    jr nc, .go
+    ld [wFlPuz], a
+    ld [wFlSel], a
+    ld a, 1
+    ld [wFlMode], a
 .go:
     call FlPackInfo
     ld a, [wFlMode]
@@ -1479,6 +1485,8 @@ FlSolved:
     jp FlCursor
 
 FlDoneUpdate:
+    call ShiftDoneKeys
+    ret nz
     ld a, [wJoyPressed]
     and PAD_A | PAD_START
     jr z, .b

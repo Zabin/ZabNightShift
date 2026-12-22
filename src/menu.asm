@@ -25,14 +25,50 @@ MenuEnter:
     ld bc, 1 * 256 + 1
     ld de, TxtOps
     call PutText
-    ld a, $08 | 2
-    ld [wTextAttr], a
-    ld bc, 3 * 256 + 17
-    ld de, TxtStation
-    call PutText
     call MenuDrawPage
     call MenuSound
+    call MenuShift
     jp MenuPointer
+
+; Row 17: Full Shift and its best time, or the shift just finished.
+MenuShift:
+    ld a, [wShiftShow]
+    and a
+    jr z, .idle
+    ld a, $08 | 1
+    ld [wTextAttr], a
+    ld bc, 1 * 256 + 17
+    ld de, TxtShiftDone
+    call PutText
+    ld a, [wShiftSecs]
+    ld l, a
+    ld a, [wShiftSecs + 1]
+    ld h, a
+    ld bc, 7 * 256 + 17
+    call PutTime
+    ld a, [wShiftShow]
+    cp 2
+    ret nz
+    ld bc, 13 * 256 + 17
+    ld de, TxtShiftBest
+    jp PutText
+.idle:
+    ld a, $08 | 2
+    ld [wTextAttr], a
+    ld bc, 1 * 256 + 17
+    ld de, TxtShiftStart
+    call PutText
+    ld a, $08 | 0
+    ld [wTextAttr], a
+    ld a, [SHIFT_SAVE + 2]
+    ld l, a
+    ld a, [SHIFT_SAVE + 3]
+    ld h, a
+    or l
+    ld bc, 13 * 256 + 17
+    jp nz, PutTime
+    ld de, TxtShiftNone
+    jp PutText
 
 ; A = the page console A is on; B = its line on the page (0-5).
 MenuPageOf:
@@ -362,7 +398,13 @@ MenuUpdate:
     jp SfxPlay
 .open:
     ld a, [wJoyPressed]
-    and PAD_A | PAD_START
+    bit 3, a                    ; Start: a Full Shift
+    jr z, .a
+    ld hl, SfxOpen
+    call SfxPlay
+    jp ShiftBegin
+.a:
+    and PAD_A
     jr z, .back
     ld a, [wMenuSel]
     call MenuEntry

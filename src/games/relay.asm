@@ -145,6 +145,12 @@ RnEnter:
     ld [wRnInit], a
     ld a, $FF
     ld [wRnResPuz], a
+    call ShiftPuz               ; a Full Shift: straight to its task
+    jr nc, .go
+    ld [wRnPuz], a
+    ld [wRnSel], a
+    ld a, 1
+    ld [wRnMode], a
 .go:
     call RnPackInfo
     ld a, [wRnMode]
@@ -1182,6 +1188,8 @@ RnSolved:
     jp RnCursor
 
 RnDoneUpdate:
+    call ShiftDoneKeys
+    ret nz
     ld a, [wJoyPressed]
     and PAD_A | PAD_START
     jr z, .b

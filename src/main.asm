@@ -142,6 +142,19 @@ StMenu:
     call SetBank
     jp MenuUpdate
 StGame:
+    ld a, [wShift]
+    and a
+    jr z, .run
+    ld hl, wShiftFrames         ; the shift clock
+    inc [hl]
+    ld a, [hl]
+    cp 60
+    jr c, .run
+    xor a
+    ld [hl], a
+    ld hl, wShiftSecs
+    call SecsTick
+.run:
     ld a, [wGameBank]
     call SetBank
     call GAME_UPDATE
@@ -152,6 +165,17 @@ StGame:
     ld [wGameExit], a
     ld [wKeepRam], a
     call SaveGame
+    ld a, [wShift]
+    and a
+    jr z, .menu
+    ld a, [wShiftNext]
+    and a
+    jr z, .abort
+    jp ShiftOn
+.abort:
+    xor a
+    ld [wShift], a
+.menu:
     ld a, STATE_MENU
     jp GoTo
 .swap:
@@ -302,6 +326,120 @@ StartGame:
     ld [wKeepRam], a
     ld a, STATE_GAME
     jp GoTo
+
+; ---------------------------------------------------------------- Full Shift
+DEF SHIFT_SAVE EQU wScores2 + 384   ; shifts done (2), best time (2), next task set, last time (2)
+
+; Start a shift (from the menu's Start).
+ShiftBegin:
+    ld a, [SHIFT_SAVE + 4]
+    ld [wShiftK], a
+    inc a
+    ld [SHIFT_SAVE + 4], a      ; the next shift gets the next set of tasks
+    xor a
+    ld [wShiftFrames], a
+    ld [wShiftSecs], a
+    ld [wShiftSecs + 1], a
+    ld [wShiftNext], a
+    ld [wShiftShow], a
+    inc a
+    ld [wShift], a
+    call SaveGame
+    jr ShiftOpen
+
+; The console finished its task: the next one, or the end of the shift.
+ShiftOn:
+    xor a
+    ld [wShiftNext], a
+    ld a, [wShift]
+    inc a
+    ld [wShift], a
+    cp SHIFT_STEPS + 1
+    jr nc, ShiftFinish
+; Open step wShift's console with its task in wShiftPuz.
+ShiftOpen:
+    ld a, [wShift]
+    dec a
+    ld l, a
+    ld h, 0
+    ld d, h
+    ld e, l
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    add hl, de                  ; * 9
+    ld de, ShiftTable
+    add hl, de
+    ld b, [hl]                  ; the console's bank
+    inc hl
+    ld a, [wShiftK]
+    and 7
+    ld e, a
+    ld d, 0
+    add hl, de
+    ld a, [hl]
+    ld [wShiftPuz], a
+    ld a, b
+    jp StartGame
+
+ShiftFinish:
+    xor a
+    ld [wShift], a
+    ld hl, SHIFT_SAVE
+    inc [hl]
+    jr nz, .c
+    inc hl
+    inc [hl]
+.c:
+    ld a, [wShiftSecs]
+    ld [SHIFT_SAVE + 5], a
+    ld a, [wShiftSecs + 1]
+    ld [SHIFT_SAVE + 6], a
+    ld a, 1
+    ld [wShiftShow], a
+    ld hl, SHIFT_SAVE + 2
+    ld de, wShiftSecs
+    call BetterTime
+    jr nc, .save
+    ld a, [wShiftSecs]
+    ld [SHIFT_SAVE + 2], a
+    ld a, [wShiftSecs + 1]
+    ld [SHIFT_SAVE + 3], a
+    ld a, 2
+    ld [wShiftShow], a
+.save:
+    call SaveGame
+    ld hl, SfxSolved
+    call SfxPlay
+    ld a, STATE_MENU
+    jp GoTo
+
+; For a console's first entry: carry set, and A = the task, in a shift.
+ShiftPuz:
+    ld a, [wShift]
+    and a
+    ret z                       ; (and clears carry)
+    ld a, [wShiftPuz]
+    scf
+    ret
+
+; For a console's finished screen: Z when not in a shift; in a shift NZ,
+; and A, B or Start moves the shift on.
+ShiftDoneKeys:
+    ld a, [wShift]
+    and a
+    ret z
+    ld a, [wJoyPressed]
+    and PAD_A | PAD_B | PAD_START
+    jr z, .wait
+    ld a, 1
+    ld [wShiftNext], a
+    ld [wGameExit], a
+    ld hl, SfxOpen
+    call SfxPlay
+.wait:
+    or 1
+    ret
 
 ; ---------------------------------------------------------------- the original Game Boy
 NeedColour:

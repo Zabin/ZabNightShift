@@ -100,6 +100,12 @@ HgEnter:
     jr nz, .go
     inc a
     ld [wHgInit], a
+    call ShiftPuz               ; a Full Shift: straight to its level
+    jr nc, .go
+    ld [wHgPuz], a
+    ld [wHgSel], a
+    ld a, 1
+    ld [wHgMode], a
 .go:
     call HgPackInfo
     ld a, [wHgMode]
@@ -1008,6 +1014,8 @@ HgCleared:
     jp HgText
 
 HgDoneUpdate:
+    call ShiftDoneKeys
+    ret nz
     ld a, [wJoyPressed]
     and PAD_A | PAD_START
     jr z, .b

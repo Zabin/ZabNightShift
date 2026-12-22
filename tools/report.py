@@ -11,7 +11,7 @@ OUT = os.path.join(ROOT, 'docs', 'PLAYTEST.md')
 
 NAMES = {'survey': 'Sky Survey', 'sweep': 'Debris Sweep', 'uplink': 'Uplink', 'decrypt': 'Decrypt',
          'spectrum': 'Spectrum', 'tracking': 'Tracking Pass', 'frequency': 'Frequency Plan',
-         'fleet': 'Fleet Plot', 'relay': 'Relay Net', 'hangar': 'Hangar', 'patience': 'Night Patience', 'docking': 'Docking', 'masher': 'Button masher (whole cartridge)'}
+         'fleet': 'Fleet Plot', 'relay': 'Relay Net', 'hangar': 'Hangar', 'patience': 'Night Patience', 'docking': 'Docking', 'shift': 'Full Shift (six consoles back to back)', 'masher': 'Button masher (whole cartridge)'}
 LISTS = ['puzzles', 'fields', 'networks', 'codes', 'games', 'shifts', 'plans', 'skies']
 PICTURES = {'survey': ['survey-solved.png'], 'sweep': ['sweep.png'], 'uplink': ['uplink.png'],
             'decrypt': ['decrypt.png'], 'spectrum': ['spectrum.png'], 'tracking': ['tracking.png'],
@@ -19,7 +19,8 @@ PICTURES = {'survey': ['survey-solved.png'], 'sweep': ['sweep.png'], 'uplink': [
             'relay': ['relay.png', 'relay-linked.png'],
             'hangar': ['hangar-list.png', 'hangar.png', 'hangar-cleared.png'],
             'patience': ['patience-list.png', 'patience.png', 'patience-won.png'],
-            'docking': ['docking-list.png', 'docking.png', 'docking-docked.png']}
+            'docking': ['docking-list.png', 'docking.png', 'docking-docked.png'],
+            'shift': ['shift-hangar.png', 'shift-done.png']}
 
 RULES = [
     ('cpu-left-rom', 'the CPU only runs code in ROM or HRAM'),
@@ -35,7 +36,7 @@ RULES = [
     ('timer-went-back / ok-count', 'timers only count up; line counts agree with the board'),
     ('loader-outside / loader-in-a-wall', "Hangar's loader stays on the floor, never inside a wall or a crate"),
     ('beat-par', "no Hangar level is cleared in fewer pushes than its proven par"),
-    ('card-count / patience-rules-differ', "Night Patience always has all 52 cards, each once, and every move and every card sent up matches the rules"),
+    ('card-count / patience-illegal-change', "Night Patience always has all 52 cards, each once, and every change of the table is one legal move (with the cards sent up after it), an undo, or a fresh deal"),
     ('won-more-than-played', "no more deals won than played"),
     ('speed-over-limit / flew-through-a-wall / docking-physics-differ', "Docking's capsule never beats the speed limit or passes through anything, and every flight ends exactly as the physics model says"),
     ('blank-screen', 'the screen is never one flat colour for 3 seconds outside a fade'),
@@ -95,6 +96,9 @@ def summary(name, s):
             out.append(f"{who}: {sum(x['end'] == 'docked' for x in f)}/{len(f)} docked, "
                        f"{sum(x['stars'] for x in f)} stars")
         return '; '.join(out)
+    if name == 'shift':
+        return '; '.join(f"shift {x['shift']}: {sum(t['done'] for t in x['steps'])}/6 tasks in {x['minutes']}"
+                         + (' (a new best)' if x['best'] else '') for x in s['shifts'])
     if name == 'masher':
         return f"{s['minutes']} minutes of random buttons; reached {', '.join(s['consoles_reached'])}"
     return ''

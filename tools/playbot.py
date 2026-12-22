@@ -591,6 +591,53 @@ def docking(p, res):
     res['docked_saved'] = sum(1 for i in range(10) if p.at('wScores2', 368 + i))
 
 
+def full_shift(p, res):
+    import build
+    import docking_bot
+    import fleet_bot
+    import frequency_bot
+    import hangar_bot
+    import relay_bot
+    import survey_bot
+    res['shifts'] = []
+    for n in range(2):
+        p.press('start')
+        steps = []
+        for step, (key, tasks) in enumerate(build.SHIFT):
+            assert p.wait(lambda: p.state == STATE['GAME'] and p['wShift'] == step + 1, 600), f'step {step + 1}'
+            p.settle()
+            p.tick(20)
+            if n == 0 and key == 'hangar':
+                p.screen(os.path.join(p.out, 'shift-hangar.png'))
+            t0 = p.frames
+            if key == 'survey':
+                ok = survey_bot.solve(p, survey_bot.Bot()) is not None
+                p.wait(lambda: p['wSvDone'] == 2, 600)
+            elif key == 'frequency':
+                ok = bool(frequency_bot.solve(p))
+            elif key == 'fleet':
+                ok = bool(fleet_bot.solve(p))
+            elif key == 'relay':
+                ok = bool(relay_bot.solve(p, rng=random.Random(n)))
+            elif key == 'hangar':
+                ok = bool(hangar_bot.solve(p))
+            else:
+                ok = docking_bot.fly(p)[0] == 'docked'
+            steps.append({'console': key, 'task': tasks[n], 'done': ok, 'seconds': round((p.frames - t0) / 60, 1)})
+            p.tick(40)
+            p.press('a')
+        assert p.wait(lambda: p.state == STATE['MENU'] and p['wShift'] == 0, 600), 'back to the menu'
+        p.settle()
+        p.tick(10)
+        if n == 0:
+            p.screen(os.path.join(p.out, 'shift-done.png'))
+        secs = p.word('wShiftSecs')
+        res['shifts'].append({'shift': n + 1, 'steps': steps, 'minutes': f'{secs // 60}:{secs % 60:02}',
+                              'best': p['wShiftShow'] == 2})
+    sv = [p.at('wScores2', 384 + i) for i in range(7)]
+    res['shifts_saved'] = sv[0] | sv[1] << 8
+
+
 def masher(p, res):
     pol = ex.Policy(random.Random(42))
     pol.kind = 'masher'
@@ -608,7 +655,7 @@ def masher(p, res):
 
 SESSIONS = [('survey', survey), ('sweep', sweep), ('uplink', uplink), ('decrypt', decrypt),
             ('spectrum', spectrum), ('tracking', tracking), ('frequency', frequency),
-            ('fleet', fleet), ('relay', relay_net), ('hangar', hangar), ('patience', night_patience), ('docking', docking), ('masher', masher)]
+            ('fleet', fleet), ('relay', relay_net), ('hangar', hangar), ('patience', night_patience), ('docking', docking), ('shift', full_shift), ('masher', masher)]
 
 
 def run_all(out, only=()):

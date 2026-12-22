@@ -415,11 +415,14 @@ def _hangar_pars():
 
 
 HANGAR_PARS = _hangar_pars()
+SYMS_WAIT = json.load(open(os.path.splitext(ROM)[0] + '.sym.json'))['WaitVBlank']
 BITS2 = {'frequency solved': (0, 6), 'fleet found': (96, 6), 'relay linked': (192, 6)}
 BESTS2_LO = {'frequency best': (6, 40, 2), 'fleet best': (102, 36, 2), 'relay best': (198, 36, 2),
-             'hangar best pushes': (288, 30, 1), 'patience best time': (356, 1, 2)}
+             'hangar best pushes': (288, 30, 1), 'patience best time': (356, 1, 2),
+             'full shift best time': (386, 1, 2)}
 GAINS2 = {'docking best fuel': (368, 10)}     # bests that only go up
-COUNTS2 = {'patience won': 352, 'patience played': 354, 'docking docks': 378, 'docking lost flights': 380}
+COUNTS2 = {'patience won': 352, 'patience played': 354, 'docking docks': 378, 'docking lost flights': 380,
+           'full shifts done': 384}
 
 
 def syms_of(mc):
@@ -614,6 +617,7 @@ class Checks:
         self.timer = None
         self.okbad = 0
         self.pending = {}
+        self.pt_table = None
 
     def wants_screen(self, frame):
         return frame % self.SCREEN_EVERY == 0
@@ -741,6 +745,48 @@ class Checks:
         self.scores2 = scores2(mc)
         return None
 
+    def patience_step(self, mc):
+        """Every change of the Night Patience table from one finished frame
+        to the next is one legal move (with the cards that then go up by
+        themselves), the undo of one, or a fresh deal."""
+        import patience as pt
+        # only when the game's frame is done (it waits for the next VBlank):
+        # one frame's work makes at most one move or one undo
+        if not 0 <= mc.pc - SYMS_WAIT < 12:
+            return None
+        cols = tuple(tuple(rd(mc, 'wPtCol', c * 24 + i) for i in range(min(rd(mc, 'wPtLen', c), 24)))
+                     for c in range(8))
+        cells = tuple(rd(mc, 'wPtCell', i) for i in range(4))
+        found = tuple(rd(mc, 'wPtFound', i) for i in range(4))
+        now = (cols, cells, found, rd16(mc, 'wPtDeal'))
+        before = getattr(self, 'pt_table', None)
+        self.pt_table = now
+        if before is None or before == now:
+            return None
+
+        def state(t):
+            return pt.State([list(c) for c in t[0]], [None if x == 0xFF else x for x in t[1]], list(t[2]))
+
+        def same(st, t):
+            return (tuple(map(tuple, st.cols)), tuple(0xFF if x is None else x for x in st.cells),
+                    tuple(st.found)) == t[:3]
+
+        def one_move(a, b):
+            for src in range(12):
+                for dst in range(13):
+                    st = state(a)
+                    if st.count_for(src, dst) and st.move(src, dst) and same(st, b):
+                        return True
+            return False
+        if one_move(before, now) or one_move(now, before):
+            return None
+        fresh = pt.State(pt.deal(now[3]))
+        fresh.auto()
+        if same(fresh, now):
+            return None
+        return self.broke('patience-illegal-change', (before[3], [len(c) for c in before[0]],
+                                                      [len(c) for c in now[0]]), where='patience')
+
     def game_rules(self, con):
         mc = self.mc
         if con == 'survey' and rd(mc, 'wSvMode') == 1:
@@ -862,6 +908,9 @@ class Checks:
                     cards += [r * 4 + s_ for r in range(f)]
                 if sorted(cards) != list(range(52)):
                     return self.broke('card-count', ('patience', len(cards)), where=con)
+            b = self.patience_step(mc)
+            if b:
+                return b
         if con == 'hangar' and rd(mc, 'wHgMode') and mc.frame % 10 == 0:
             w, h = rd(mc, 'wHgLevel', 0), rd(mc, 'wHgLevel', 1)
             px, py = rd(mc, 'wHgPX'), rd(mc, 'wHgPY')
@@ -1077,10 +1126,6 @@ class Policy:
                     g.press('b', 2, 2)
                 got = patience_bot.solve(g, think=r.choice((1, 3, 6)), fidget=r.choice((0, 0.2)), rng=r,
                                          budget=15000)
-                if got == -1:
-                    ex.on_broken(ex.checks.broke('patience-rules-differ', f'deal {g.word("wPtDeal")}',
-                                                 where=g.word('wPtDeal')), out_dir)
-                    return True
             elif con == 'hangar':
                 if rd(mc, 'wHgMode') != 1 or rd(mc, 'wHgDone') or rd(mc, 'wHgPause'):
                     return False

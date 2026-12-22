@@ -66,6 +66,15 @@ wSfxPtrHi:: ds 1
 wSfxTimer:: ds 1
 wSfxBuf:: ds 12
 
+; Full Shift: one task from each of six consoles, back to back, timed
+wShift:: ds 1                   ; the step (1-6), 0 not in a shift
+wShiftK:: ds 1                  ; which set of tasks this shift uses
+wShiftPuz:: ds 1                ; the task for the console now open
+wShiftNext:: ds 1               ; the console finished its task
+wShiftFrames:: ds 1
+wShiftSecs:: ds 2
+wShiftShow:: ds 1               ; 1: the menu shows the shift just finished, 2: and it was a best
+
 ; the battery save: wSave..wSaveEnd
 wSave::
 wMagic:: ds 4

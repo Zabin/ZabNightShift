@@ -23,6 +23,11 @@ def test(f):
     return f
 
 
+def text_at(g, row, col, n):
+    base = g.SYMS['wMapT'] + row * 32 + col
+    return ''.join(chr(g.m[base + i] + 32) for i in range(n))
+
+
 @test
 def boots_to_title_in_double_speed():
     g = Game()
@@ -842,6 +847,100 @@ def docking_crashes_bounces_and_drifts():
     assert g.at('wScores2', 380) == 2      # two lost flights counted
     assert docking_bot.text(g, 0, 0, 12) == 'DRIFTED AWAY'
     g.stop()
+
+
+def play_shift_step(g, key):
+    """Do the open console's Full Shift task with its bot."""
+    import random
+    for _ in range(400):
+        if g.state == STATE['GAME']:
+            break
+        g.tick()
+    g.settle()
+    g.tick(20)
+    if key == 'survey':
+        survey_bot.solve(g, survey_bot.Bot())
+        g.wait = None
+        for _ in range(600):
+            if g['wSvDone'] == 2:
+                break
+            g.tick()
+    elif key == 'frequency':
+        import frequency_bot
+        assert frequency_bot.solve(g)
+    elif key == 'fleet':
+        import fleet_bot
+        assert fleet_bot.solve(g)
+    elif key == 'relay':
+        import relay_bot
+        assert relay_bot.solve(g, rng=random.Random(1))
+    elif key == 'hangar':
+        import hangar_bot
+        assert hangar_bot.solve(g)
+    elif key == 'docking':
+        import docking_bot
+        assert docking_bot.fly(g)[0] == 'docked'
+    g.tick(40)
+    g.press('a')
+    g.tick(10)
+
+
+@test
+def full_shift_runs_six_consoles_and_keeps_the_best_time():
+    import build
+    g = Game()
+    g.to_menu()
+    checks = survey_bot.Checks(g)
+    assert text_at(g, 17, 1, 11) == 'START:SHIFT'
+    g.press('start')
+    puz = {'survey': 'wSvPuz', 'frequency': 'wFqPuz', 'fleet': 'wFlPuz', 'relay': 'wRnPuz', 'hangar': 'wHgPuz',
+           'docking': 'wDkPuz'}
+    for step, (key, tasks) in enumerate(build.SHIFT):
+        for _ in range(400):
+            if g.state == STATE['GAME'] and g['wShift'] == step + 1:
+                break
+            g.tick()
+        g.settle()
+        g.tick(5)
+        assert g[puz[key]] == tasks[0], (key, g[puz[key]], tasks[0])
+        play_shift_step(g, key)
+    for _ in range(400):
+        if g.state == STATE['MENU'] and g['wShift'] == 0:
+            break
+        g.tick()
+    g.settle()
+    g.tick(10)
+    assert g['wShiftShow'] == 2
+    assert text_at(g, 17, 1, 5) == 'SHIFT'
+    assert text_at(g, 17, 13, 5) == 'BEST!'
+    save = [g.at('wScores2', 384 + i) for i in range(7)]
+    secs = save[2] | save[3] << 8
+    assert save[0] == 1 and save[4] == 1 and secs > 30, save
+    # a second shift uses the next set of tasks, and quitting it ends it
+    g.press('start')
+    for _ in range(400):
+        if g.state == STATE['GAME'] and g['wShift'] == 1:
+            break
+        g.tick()
+    g.settle()
+    g.tick(10)
+    assert g['wSvPuz'] == build.SHIFT[0][1][1]
+    g.press('start')                # pause the picture and quit it
+    g.tick(10)
+    g.press('up')                   # (the last choice: quit)
+    g.press('a')
+    g.tick(30)
+    g.settle()
+    for _ in range(30):
+        if g.state == STATE['MENU']:
+            break
+        g.press('b')
+        g.tick(20)
+        g.settle()
+    assert g['wShift'] == 0
+    assert g.at('wScores2', 384) == 1
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
 
 
 if __name__ == '__main__':

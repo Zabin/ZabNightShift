@@ -222,9 +222,15 @@ class Checks:
             cells = g.bytes('wSvCell', W * H)
             if any(c > 2 for c in cells):
                 self.broke('bad-cell', cells)
+            # (the emulator's frame can end half way through the count's
+            # update, so it must be wrong at two checks running)
             ok = sum(g.bytes('wSvRowOK', 24))
             if ok != g['wSvOKN']:
-                self.broke('ok-count', (ok, g['wSvOKN']))
+                self.okbad = getattr(self, 'okbad', 0) + 1
+                if self.okbad >= 2:
+                    self.broke('ok-count', (ok, g['wSvOKN']))
+            else:
+                self.okbad = 0
             puz, secs = g['wSvPuz'], g.word('wSvSecs')
             if puz == self.puz and self.secs is not None and secs < self.secs and g['wSvPause'] == 0:
                 if not (secs == 0):

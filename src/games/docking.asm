@@ -113,6 +113,12 @@ DkEnter:
     jr nz, .go
     inc a
     ld [wDkInit], a
+    call ShiftPuz               ; a Full Shift: straight to its approach
+    jr nc, .go
+    ld [wDkPuz], a
+    ld [wDkSel], a
+    ld a, 1
+    ld [wDkMode], a
 .go:
     ld a, [wDkMode]
     and a
@@ -1087,6 +1093,12 @@ DkFinish:
     jp DkText
 
 DkEndUpdate:
+    ld a, [wDkEnd]
+    cp 1
+    jr nz, .flown
+    call ShiftDoneKeys
+    ret nz
+.flown:
     ld a, [wJoyPressed]
     and PAD_A | PAD_START
     jr z, .b

@@ -114,6 +114,14 @@ SvEnter:
     inc a
     ld [wSvInit], a
     call SvPickStart
+    call ShiftPuz               ; a Full Shift: straight to its picture
+    jr nc, .go
+    ld [wSvPuz], a
+    sub 12
+    ld [wSvSel], a
+    ld a, 1
+    ld [wSvPack], a
+    ld [wSvMode], a
 .go:
     call SvPackInfo
     ld a, [wSvMode]
@@ -2031,6 +2039,8 @@ SvDoneUpdate:
     ld [wSvDone], a
     jp SvSolvedScreen
 .keys:
+    call ShiftDoneKeys
+    ret nz
     ld a, [wJoyPressed]
     bit 0, a
     jr z, .b

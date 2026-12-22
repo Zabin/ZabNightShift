@@ -152,6 +152,12 @@ FqEnter:
     ld [wFqResPuz], a
     ld a, 1
     ld [wFqPen], a
+    call ShiftPuz               ; a Full Shift: straight to its task
+    jr nc, .go
+    ld [wFqPuz], a
+    ld [wFqSel], a
+    ld a, 1
+    ld [wFqMode], a
 .go:
     call FqPackInfo
     ld a, [wFqMode]
@@ -1152,6 +1158,8 @@ FqSolved:
     jp FqCursor
 
 FqDoneUpdate:
+    call ShiftDoneKeys
+    ret nz
     ld a, [wJoyPressed]
     and PAD_A | PAD_START
     jr z, .b
