@@ -35,7 +35,15 @@ CONSOLES = [
     ('decrypt', 'DECRYPT', 'decrypt'),
     ('spectrum', 'SPECTRUM', 'spectrum'),
     ('tracking', 'TRACKING PASS', 'tracking'),
+    (None, 'FREQUENCY PLAN', 'frequency'),
+    (None, 'FLEET PLOT', 'fleet'),
+    (None, 'RELAY NET', 'relay'),
+    (None, 'HANGAR', 'hangar'),
+    (None, 'NIGHT PATIENCE', 'patience'),
+    (None, 'DOCKING', 'docking'),
 ]
+# the ops menu shows this many consoles a page
+PAGE = 6
 
 # sound effects: groups of (frames, sweep, envelope, semitone above C3) on channel 1
 SFX = {
@@ -146,7 +154,8 @@ def gen_bank1(defs, consoles):
     out += tiles_blob('MenuTiles', mtiles)
     icon_pal = pal4((2, 3, 8), (16, 18, 24), (9, 12, 22), (31, 24, 8))
     icon_sel = pal4((2, 3, 8), (28, 29, 31), (14, 18, 30), (31, 28, 12))
-    mp = art.DESK + art.AMBER + art.DIM + icon_pal + icon_sel + art.DESK * 3
+    status = pal4((2, 3, 8), (6, 7, 13), (12, 14, 20), (20, 22, 27))
+    mp = art.DESK + art.AMBER + art.DIM + icon_pal + icon_sel + status + art.DESK * 2
     out += ['MenuPals:'] + dw_lines(mp)
     out += ['MenuObjPal:'] + dw_lines(pal4((0, 0, 0), (31, 24, 8), (31, 24, 8), (31, 24, 8)))
     out += ['MenuArrow:'] + db_lines(art.tile8(art.grid([
@@ -159,10 +168,12 @@ def gen_bank1(defs, consoles):
     for i, (key, name, ic) in enumerate(consoles):
         out += [f'TxtCon{i}:', f'    db "{name}", 0']
     defs['NUM_CONSOLES'] = len(consoles)
+    defs['MENU_PAGE'] = PAGE
     for label, s in (('TxtOps', 'OPS FLOOR'), ('TxtStation', 'GROUND STATION 9'),
                      ('TxtOffline', 'OFFLINE'), ('TxtSndAll', 'SOUND+MUSIC'),
                      ('TxtSndFx', 'SOUND ONLY '), ('TxtSndOff', 'SILENT     '),
-                     ('TxtSelect', 'SELECT:'), ('TxtChoose', 'A:OPEN')):
+                     ('TxtSelect', 'SELECT:'), ('TxtChoose', 'A:OPEN'),
+                     ('TxtFloor', 'FLOOR  /'), ('TxtPages', '< >')):
         out += [f'{label}:', f'    db "{s}", 0']
     return out
 

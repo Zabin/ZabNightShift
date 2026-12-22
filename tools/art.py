@@ -282,6 +282,43 @@ def icon(name):
         c.disc(12, 4, 1.6, 3)
         c.poly([(2, 15), (9, 8), (11, 15)], 1)
         c.line(5, 12, 9, 8, 3)
+    elif name == 'frequency':       # a 3x3 block of channel cells, one lit
+        c.rect(0, 0, 15, 15, 2)
+        for k in (5, 10):
+            c.line(k, 0, k, 15, 1)
+            c.line(0, k, 15, k, 1)
+        for x, y in ((0, 0), (1, 2), (2, 1)):
+            c.rect(1 + x * 5, 1 + y * 5, 4 + x * 5, 4 + y * 5, 3)
+    elif name == 'fleet':           # a satellite of 3 cells and a single one
+        c.rect(0, 0, 15, 15, 1)
+        c.rect(2, 3, 12, 6, 2)
+        c.rect(3, 4, 11, 5, 3)
+        c.disc(12.5, 11.5, 2.2, 3)
+        c.rect(1, 10, 6, 13, 2)
+    elif name == 'relay':           # three towers, a double and a single link
+        c.rect(3, 3, 12, 3, 2)
+        c.rect(3, 5, 12, 5, 2)
+        c.rect(3, 4, 3, 13, 2)
+        for x, y in ((3, 4), (12, 4), (3, 13)):
+            c.disc(x, y, 2.6, 3)
+            c.disc(x, y, 1.2, 1)
+    elif name == 'hangar':          # a crate on a pad
+        c.rect(0, 13, 15, 15, 1)
+        c.rect(3, 4, 12, 13, 2)
+        c.rect(3, 4, 12, 4, 3)
+        c.rect(3, 13, 12, 13, 3)
+        c.line(3, 4, 12, 13, 3)
+        c.line(12, 4, 3, 13, 3)
+    elif name == 'patience':        # two fanned cards
+        c.rect(1, 1, 9, 13, 2)
+        c.rect(6, 3, 14, 15, 3)
+        c.rect(7, 4, 13, 14, 1)
+        c.disc(10, 9, 2, 3)
+    elif name == 'docking':         # a capsule nosing into a port
+        c.rect(11, 2, 15, 13, 2)
+        c.rect(10, 6, 11, 9, 3)
+        c.poly([(1, 4), (7, 6), (7, 9), (1, 11)], 3)
+        c.rect(7, 7, 9, 8, 1)
     return c
 
 
@@ -292,6 +329,12 @@ ICON_PALS = {
     'decrypt': pal(NAVY, (31, 30, 14), (20, 22, 26), (31, 22, 4)),
     'spectrum': pal(NAVY, (30, 30, 30), (12, 14, 20), (8, 26, 16)),
     'tracking': pal(NAVY, (20, 22, 28), (10, 14, 24), (31, 24, 8)),
+    'frequency': pal(NAVY, (8, 10, 18), (16, 18, 24), (10, 24, 31)),
+    'fleet': pal(NAVY, (6, 8, 16), (16, 18, 24), (31, 24, 8)),
+    'relay': pal(NAVY, (20, 22, 28), (14, 24, 31), (31, 24, 8)),
+    'hangar': pal(NAVY, (10, 12, 18), (24, 16, 6), (31, 26, 12)),
+    'patience': pal(NAVY, (24, 6, 6), (20, 22, 28), (31, 31, 31)),
+    'docking': pal(NAVY, (31, 24, 8), (18, 20, 26), (28, 29, 31)),
 }
 
 

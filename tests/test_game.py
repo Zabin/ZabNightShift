@@ -45,15 +45,26 @@ def menu_moves_and_offline_consoles_stay_shut():
     assert g.to_menu()
     g.settle()
     assert g['wMenuSel'] == 0
+    import build
+    n = len(build.CONSOLES)
     g.press('up', 2, 4)
-    assert g['wMenuSel'] == 5, g['wMenuSel']
+    assert g['wMenuSel'] == n - 1, g['wMenuSel']
     g.press('down', 2, 4)
     assert g['wMenuSel'] == 0
-    import build
+    g.press('right', 2, 6)                  # the next floor, same line
+    assert g['wMenuSel'] == build.PAGE, g['wMenuSel']
+    g.press('left', 2, 6)
+    assert g['wMenuSel'] == 0
+    g.press('left', 2, 6)                   # from floor 1 to the last floor
+    assert g['wMenuSel'] == build.PAGE * ((n - 1) // build.PAGE), g['wMenuSel']
+    g.press('right', 2, 6)
+    assert g['wMenuSel'] == 0
+    g.settle()
     off = [i for i, (k, _, _) in enumerate(build.CONSOLES) if k is None]
     if off:
         while g['wMenuSel'] != off[0]:
             g.press('down', 2, 4)
+            g.settle()
         g.press('a')
         g.tick(30)
         assert g.state == STATE['MENU'], 'an offline console opened'

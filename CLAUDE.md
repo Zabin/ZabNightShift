@@ -34,3 +34,8 @@
   all from fresh boots; `tools/explore.py` is the Go-Explore save-state
   explorer (cells, per-frame Checks, replays that shrink). Add a rule to
   `Checks` in explore.py when you add a saved score or a new board.
+
+## Every game update
+- Update README.md (the consoles table, controls, screenshots) in the same
+  change. Run `python3 tools/screens.py` to refresh docs/screens/ and add a
+  picture for any new console (David asked for this on every update).

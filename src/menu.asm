@@ -30,21 +30,82 @@ MenuEnter:
     ld bc, 3 * 256 + 17
     ld de, TxtStation
     call PutText
-    ; every console: icon, name, status
-    xor a
-.each:
-    push af
-    call MenuDrawItem
-    pop af
-    inc a
-    cp NUM_CONSOLES
-    jr c, .each
+    call MenuDrawPage
     call MenuSound
     jp MenuPointer
+
+; A = the page console A is on; B = its line on the page (0-5).
+MenuPageOf:
+    ld b, a
+    ld c, 0
+.l:
+    ld a, b
+    cp MENU_PAGE
+    jr c, .done
+    sub MENU_PAGE
+    ld b, a
+    inc c
+    jr .l
+.done:
+    ld a, c
+    ret
+
+; Clear the console lines and draw the page of wMenuSel, with FLOOR p/n.
+MenuDrawPage:
+    xor a
+    ld [wTextAttr], a
+    ld bc, 1 * 256 + MENU_ROW0
+    ld de, 19 * 256 + MENU_PAGE * 2
+    call FillBox
+    ld a, [wMenuSel]
+    call MenuPageOf
+    ld [wTmp + 1], a            ; the page
+    ; FLOOR p/n at the top right
+    ld a, $08 | 2
+    ld [wTextAttr], a
+    ld bc, 11 * 256 + 1
+    ld de, TxtFloor
+    call PutText
+    ld a, [wTmp + 1]
+    add a, "1" - 32
+    ld e, $08 | 1
+    ld bc, 17 * 256 + 1
+    call PutTile
+    ld a, (NUM_CONSOLES + MENU_PAGE - 1) / MENU_PAGE + "0" - 32
+    ld e, $08 | 2
+    ld bc, 19 * 256 + 1
+    call PutTile
+    ; the page's consoles
+    ld a, [wTmp + 1]
+    ld b, a
+    xor a
+.mul:
+    dec b
+    bit 7, b
+    jr nz, .first
+    add a, MENU_PAGE
+    jr .mul
+.first:
+    ld [wTmp + 2], a
+    ld c, MENU_PAGE
+.each:
+    ld a, [wTmp + 2]
+    cp NUM_CONSOLES
+    ret nc
+    push bc
+    call MenuDrawItem
+    pop bc
+    ld hl, wTmp + 2
+    inc [hl]
+    dec c
+    jr nz, .each
+    ret
 
 ; Draw console A (icon, name, status) in the colours for selected or not.
 MenuDrawItem:
     ld [wTmp + 3], a
+    call MenuPageOf
+    ld a, b
     add a, a
     add a, MENU_ROW0
     ld c, a                     ; row
@@ -110,11 +171,13 @@ MenuDrawItem:
     ld b, 5
     call PutText
     ; status
-    ld a, $08 | 2
+    ld a, $08 | 5               ; status lines: a brighter grey
     ld [wTextAttr], a
     ld a, [wTmp + 6]
     and a
     jr nz, .status
+    ld a, $08 | 2
+    ld [wTextAttr], a
     ld de, TxtOffline
     jr .put
 .status:
@@ -173,6 +236,8 @@ MenuSound:
 
 MenuPointer:
     ld a, [wMenuSel]
+    call MenuPageOf
+    ld a, b
     add a, a
     add a, MENU_ROW0
     add a, a
@@ -195,6 +260,42 @@ MenuPointer:
 MenuUpdate:
     call MenuPointer
     ld a, [wJoyRep]
+    and PAD_LEFT | PAD_RIGHT
+    jr z, .ud
+    ld b, a
+    ld a, [wMenuSel]
+    ld [wTmp + 7], a
+    bit 4, b                    ; right: the next page, same line
+    jr z, .left
+    add a, MENU_PAGE
+    cp NUM_CONSOLES
+    jr c, .turned
+    sub MENU_PAGE               ; past the end: back to page 1
+.wrap:
+    cp MENU_PAGE
+    jr c, .turned
+    sub MENU_PAGE
+    jr .wrap
+.left:
+    cp MENU_PAGE
+    jr c, .last
+    sub MENU_PAGE
+    jr .turned
+.last:
+    add a, MENU_PAGE * ((NUM_CONSOLES - 1) / MENU_PAGE)
+    cp NUM_CONSOLES
+    jr c, .turned
+    ld a, NUM_CONSOLES - 1
+.turned:
+    ld [wMenuSel], a
+    ld hl, wTmp + 7
+    cp [hl]
+    ret z
+    call MenuDrawPage
+    ld hl, SfxMove
+    jp SfxPlay
+.ud:
+    ld a, [wJoyRep]
     and PAD_UP | PAD_DOWN
     jr z, .keys
     ld b, a
@@ -215,6 +316,18 @@ MenuUpdate:
     xor a
 .moved:
     ld [wMenuSel], a
+    call MenuPageOf
+    ld c, a
+    ld a, [wTmp + 7]
+    push bc
+    call MenuPageOf
+    pop bc
+    cp c
+    jr z, .same
+    call MenuDrawPage
+    ld hl, SfxMove
+    jp SfxPlay
+.same:
     ld a, [wTmp + 7]
     call MenuDrawItem
     ld a, [wMenuSel]

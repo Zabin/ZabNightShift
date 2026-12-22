@@ -1,12 +1,14 @@
 # Night Shift
 
-A Game Boy Color cartridge of six puzzle and reflex consoles on the night shift
+A Game Boy Color cartridge of puzzle and reflex consoles on the night shift
 at a satellite ground station. Original game, original art and puzzles.
 Game Boy Color only (an original Game Boy shows a message), MBC5 with a
 battery save, 256 KB.
 
 `NightShift.gbc` is the ROM. It runs in any GBC emulator (mGBA, SameBoy,
 Gambatte, Emulicious) or on a flash cart.
+
+![Title](docs/screens/title.png) ![Ops floor, page 1](docs/screens/menu.png) ![Ops floor, page 2](docs/screens/menu2.png)
 
 ## The consoles
 
@@ -19,11 +21,32 @@ Gambatte, Emulicious) or on a flash cart.
 | **Spectrum** | Flipping-disc strategy on an 8x8 board against the station computer: Cadet, Officer, Commander. | D-pad, A place, B show your legal moves, Start pause |
 | **Tracking Pass** | Keep the antenna on a satellite through five passes of a shift. The tracks come from orbit geometry. | D-pad slews, hold A to slew faster (it heats up), A between passes |
 
-On the ops menu: up/down picks a console, A opens it, Select cycles
+Six more consoles are on the way (Frequency Plan, Fleet Plot, Relay Net,
+Hangar, Night Patience, Docking); the menu shows them as OFFLINE until they
+are built.
+
+On the ops menu: up/down picks a console, left/right turns between the two
+floors of six, A opens it, Select cycles
 sound and music / sound only / silent, B goes back to the title.
 Progress saves by itself: pictures solved and best times, fields cleared,
 networks linked, codes broken, your record against each computer level and
 your best tracking shift.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Sky Survey list](docs/screens/survey-list.png) | ![Sky Survey solved](docs/screens/survey-solved.png) |
+| Sky Survey: the Deep Field pack | Sky Survey: a solved picture |
+| ![Debris Sweep](docs/screens/sweep.png) | ![Uplink](docs/screens/uplink.png) |
+| Debris Sweep: a cleared sector | Uplink: a linked network |
+| ![Decrypt](docs/screens/decrypt.png) | ![Spectrum](docs/screens/spectrum.png) |
+| Decrypt: a code broken in 4 tries | Spectrum: against the Commander |
+| ![Tracking Pass](docs/screens/tracking.png) | |
+| Tracking Pass: the antenna locked on | |
+
+The pictures come from `python3 tools/screens.py`, which plays every console
+with its bot and saves what it sees.
 
 ## Build and test
 
