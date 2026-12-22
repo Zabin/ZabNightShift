@@ -96,20 +96,7 @@ SvStatus:
     ld [hl], a
     ret
 
-; Write A (0-99) at HL as decimal, no leading zero; HL moves on.
-SvDec:
-    push bc
-    call Div10                  ; A tens, B ones
-    and a
-    jr z, .ones
-    add a, "0"
-    ld [hl+], a
-.ones:
-    ld a, b
-    add a, "0"
-    ld [hl+], a
-    pop bc
-    ret
+DEF SvDec EQU DecText
 
 ; ---------------------------------------------------------------- entering
 SvEnter:
@@ -471,50 +458,10 @@ SvListCursor:
     ld a, 10
     jp SvCorners
 
-; Four corner sprites around a box: B = top y, C = left x, A = the box size - 6
-; (2 for a cell, 10 for a 2x2 box). Sprites 0-3.
+; Corners round a box: B = y, C = x, A = size - 6.
 SvCorners:
-    ld [wSvTmp + 2], a
-    ld hl, ShadowOAM
-    push bc
-    ld a, b
-    sub 2
-    ld b, a
-    ld a, c
-    sub 2
-    ld c, a
     ld d, SV_T_CUR
-    ld e, 0
-    call Obj8
-    pop bc
-    push bc
-    ld a, b
-    sub 2
-    ld b, a
-    ld a, [wSvTmp + 2]
-    add a, c
-    ld c, a
-    ld e, OAM_XFLIP
-    call Obj8
-    pop bc
-    push bc
-    ld a, [wSvTmp + 2]
-    add a, b
-    ld b, a
-    ld a, c
-    sub 2
-    ld c, a
-    ld e, OAM_YFLIP
-    call Obj8
-    pop bc
-    ld a, [wSvTmp + 2]
-    add a, b
-    ld b, a
-    ld a, [wSvTmp + 2]
-    add a, c
-    ld c, a
-    ld e, OAM_XFLIP | OAM_YFLIP
-    jp Obj8
+    jp Corners
 
 ; Rows 15-16: the chosen puzzle's number and name, and its best time.
 SvListInfo:
@@ -609,19 +556,7 @@ SvBestPtr:
     add hl, de
     ret
 
-; A (1-99) as two digits at HL, then 0.
-SvDec2:
-    push bc
-    call Div10
-    add a, "0"
-    ld [hl+], a
-    ld a, b
-    add a, "0"
-    ld [hl+], a
-    xor a
-    ld [hl], a
-    pop bc
-    ret
+DEF SvDec2 EQU Dec2Text
 
 ; "12X12" for the current pack at HL, then 0.
 SvSizeText:

@@ -30,7 +30,7 @@ GEN = os.path.join(ROOT, 'src', 'gen')
 # the consoles, in menu order: (key, name, icon); key None = not built yet
 CONSOLES = [
     ('survey', 'SKY SURVEY', 'survey'),
-    (None, 'DEBRIS SWEEP', 'sweep'),
+    ('sweep', 'DEBRIS SWEEP', 'sweep'),
     (None, 'UPLINK', 'uplink'),
     (None, 'DECRYPT', 'decrypt'),
     (None, 'SPECTRUM', 'spectrum'),

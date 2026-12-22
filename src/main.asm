@@ -1141,6 +1141,143 @@ LoadTiles:
     ldh [rVBK], a
     jp MemCopy
 
+
+; ---------------------------------------------------------------- helpers for the consoles
+; Write A (0-99) at HL as decimal, no leading zero; HL moves on. Keeps BC.
+DecText:
+    push bc
+    call Div10
+    and a
+    jr z, .ones
+    add a, "0"
+    ld [hl+], a
+.ones:
+    ld a, b
+    add a, "0"
+    ld [hl+], a
+    pop bc
+    ret
+
+; A (0-99) as two digits at HL, then 0. Keeps BC.
+Dec2Text:
+    push bc
+    call Div10
+    add a, "0"
+    ld [hl+], a
+    ld a, b
+    add a, "0"
+    ld [hl+], a
+    xor a
+    ld [hl], a
+    pop bc
+    ret
+
+; Four corner sprites (0-3) round a box: B = top y, C = left x (screen pixels),
+; A = the box size - 6 (2 for one tile, 10 for 2x2 tiles), D = the corner tile.
+Corners:
+    ld [wTmp + 5], a
+    ld hl, ShadowOAM
+    push bc
+    ld a, b
+    sub 2
+    ld b, a
+    ld a, c
+    sub 2
+    ld c, a
+    ld e, 0
+    call Obj8
+    pop bc
+    push bc
+    ld a, b
+    sub 2
+    ld b, a
+    ld a, [wTmp + 5]
+    add a, c
+    ld c, a
+    ld e, OAM_XFLIP
+    call Obj8
+    pop bc
+    push bc
+    ld a, [wTmp + 5]
+    add a, b
+    ld b, a
+    ld a, c
+    sub 2
+    ld c, a
+    ld e, OAM_YFLIP
+    call Obj8
+    pop bc
+    ld a, [wTmp + 5]
+    add a, b
+    ld b, a
+    ld a, [wTmp + 5]
+    add a, c
+    ld c, a
+    ld e, OAM_XFLIP | OAM_YFLIP
+    jp Obj8
+
+; HL = HL * A (8-bit A, 16-bit result, HL < 256). Keeps BC.
+MulHL:
+    push bc
+    ld b, a
+    ld d, h
+    ld e, l
+    ld hl, 0
+    and a
+    jr z, .done
+.l:
+    add hl, de
+    dec b
+    jr nz, .l
+.done:
+    pop bc
+    ret
+
+; HL = a random number below DE (DE > 0, below 512).
+Rand16Below:
+.again:
+    call Rand
+    ld l, a
+    call Rand
+    and 1
+    ld h, a
+    ld a, l
+    sub e
+    ld a, h
+    sbc a, d
+    jr nc, .again
+    ret
+
+; 16-bit seconds at HL (pointer to the counter): one more, stopping at 65535.
+SecsTick:
+    inc [hl]
+    ret nz
+    inc hl
+    inc [hl]
+    ret nz
+    ld a, $FF
+    ld [hl-], a
+    ld [hl], a
+    ret
+
+; Carry set if the 16-bit value at DE is better (lower, and not 0) than the
+; one at HL, or HL holds 0 (no best yet).
+BetterTime:
+    ld a, [hl+]
+    ld c, a
+    ld a, [hl-]
+    ld b, a
+    or c
+    scf
+    ret z
+    ld a, [de]
+    sub c
+    inc de
+    ld a, [de]
+    dec de
+    sbc a, b
+    ret
+
 INCLUDE "sound.asm"
 INCLUDE "save.asm"
 INCLUDE "gen/kernel.inc"

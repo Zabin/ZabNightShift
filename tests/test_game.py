@@ -228,6 +228,65 @@ def masher_never_breaks_a_rule():
     assert not checks.broken, checks.broken[:5]
 
 
+def open_sweep(name='game'):
+    g = Game(name=name)
+    g.to_menu()
+    g.open_console(1)
+    return g
+
+
+@test
+def sweep_first_reveal_is_always_safe_and_floods():
+    import sweep_bot
+    g = open_sweep()
+    g['wDsSize'] = 2
+    g.press('a')
+    g.settle()
+    for k in range(12):
+        g['wRand'] = (17 + k * 31) & 0xFF
+        sweep_bot.goto(g, k % 20, (k * 7) % 16, 1)
+        g.press('a', 2, 2)
+        assert g['wDsEnd'] == 0, 'lost on the first reveal'
+        W, H, cells = sweep_bot.view(g)
+        opened = sum(1 for c in cells if isinstance(c, int))
+        assert opened >= 9, opened          # never a number next to the first cell
+        raw = g.bytes('wDsCell', W * H)
+        assert sum(1 for v in raw if v & 0x10) == 60
+        g.press('start')
+        g.press('select')                   # restart from the pause bar
+    g.stop()
+
+
+@test
+def sweep_bot_clears_fields_and_best_times_save():
+    import random
+    import sweep_bot
+    g = open_sweep()
+    checks = survey_bot.Checks(g)
+    wins = 0
+    for k in range(6):
+        g.press('a')
+        g.settle()
+        end, frames, guesses = sweep_bot.play(g, random.Random(k))
+        assert end in ('won', 'lost'), end
+        if end == 'won':
+            wins += 1
+            assert g.word('wScores', 2) > 0
+        g.press('b')
+        g.settle()
+    assert wins >= 2, wins
+    assert g.word('wScores') == wins
+    for _ in range(int(60 * 0.5)):
+        g.tick()
+    g.press('b')
+    g.wait_state('MENU')
+    g.stop()
+    g = Game(keep_save=True)
+    assert g.word('wScores') == wins
+    g.stop()
+    assert not checks.broken, checks.broken[:3]
+
+
 if __name__ == '__main__':
     only = sys.argv[sys.argv.index('-k') + 1] if '-k' in sys.argv else ''
     bad = 0
