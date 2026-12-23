@@ -1,12 +1,31 @@
 # Night Shift
 
-A Game Boy Color cartridge of puzzle and reflex consoles on the night shift
-at a satellite ground station. Original game, original art and puzzles.
+A Game Boy Color cartridge of twelve puzzle and reflex consoles on the
+night shift at a satellite ground station, plus a Full Shift mode that runs
+six of them back to back. Original game, original art and puzzles.
 Game Boy Color only (an original Game Boy shows a message), MBC5 with a
 battery save, 256 KB.
 
-`NightShift.gbc` is the ROM. It runs in any GBC emulator (mGBA, SameBoy,
-Gambatte, Emulicious) or on a flash cart.
+**Version 1.0** (December 2026). `NightShift.gbc` is the ROM, also attached
+to the [1.0 release](https://github.com/Zabin/ZabNightShift/releases/tag/v1.0).
+It runs in any GBC emulator (mGBA, SameBoy, Gambatte, Emulicious) or on a
+flash cart. What changed between builds is in [CHANGELOG.md](CHANGELOG.md).
+
+## What's in 1.0
+
+- **12 consoles on two floors:** Sky Survey, Debris Sweep, Uplink, Decrypt,
+  Spectrum, Tracking Pass (floor 1); Frequency Plan, Fleet Plot, Relay Net,
+  Hangar, Night Patience, Docking (floor 2).
+- **Proven content:** 48 pictures, 40 channel plans, 36 skies and 36
+  networks each proven to have exactly one answer; 30 Hangar levels each
+  with a proven par; 32,000 numbered patience deals; 10 docking approaches
+  that a pilot bot docks.
+- **Full Shift:** six tasks back to back on one clock, best time saved.
+- **Saves:** battery save with two checked copies; everything you solve,
+  win or beat is kept.
+- **Tested:** 29 automated tests, bots on every console, and a save-state
+  explorer that checks the rules on every frame. No rule broke in the 1.0
+  playtest (see the report below).
 
 ![Title](docs/screens/title.png) ![Ops floor, page 1](docs/screens/menu.png) ![Ops floor, page 2](docs/screens/menu2.png)
 
